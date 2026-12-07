@@ -182,7 +182,7 @@ window.addEventListener('offline',updateEngineLabels);
 updateEngineLabels();
 fetch('./api/engines',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(config=>{
  localSave=config?.local_save===true && ['127.0.0.1','localhost','[::1]'].includes(location.hostname);
- if(localSave){e('library-panel').hidden=false;refreshLibrary();e('models-online-note').hidden=true;e('updates-check').hidden=false;refreshModels();refreshUpdates(false);}else{e('silero-source').disabled=true;e('models-refresh').hidden=true;}
+ if(localSave){e('library-panel').hidden=false;refreshLibrary();e('models-online-note').hidden=true;updateSileroFileControls();e('updates-check').hidden=false;refreshModels();refreshUpdates(false);}else{e('silero-source').disabled=true;e('models-refresh').hidden=true;}
  if(config?.piper){
   const opt=document.createElement('option');opt.value='piper:ru';opt.textContent='Piper · русский (офлайн)';voice.appendChild(opt);
  }
@@ -263,10 +263,10 @@ e('library-choose').addEventListener('click',()=>libraryAction('/choose'));
 e('library-open').addEventListener('click',()=>libraryAction('/open'));
 e('library-reset').addEventListener('click',()=>libraryAction('/reset'));
 e('library-refresh').addEventListener('click',refreshLibrary);
-let modelTimer;
+let modelTimer, choosingSilero=false, sileroPresent=false;
 async function modelRequest(path='',method='GET'){
  const response=await fetch('./api/models'+path,{method,headers:{'X-Speech-Local-Save':'1'},cache:'no-store'});
- if(!response.ok)throw Error('Ошибка менеджера моделей (HTTP '+response.status+').');
+ if(!response.ok){let message='Ошибка менеджера моделей (HTTP '+response.status+').';try{const data=await response.json();if(typeof data.detail==='string')message=data.detail;}catch{}throw Error(message);}
  return response.json();
 }
 async function refreshModels(){
@@ -274,12 +274,15 @@ async function refreshModels(){
  try{
   const data=await modelRequest(),list=e('model-items');list.replaceChildren();
   const running=data.job.state==='running';
+  sileroPresent=data.models.some(item=>item.id==='silero'&&item.model_present&&item.filename==='v5_6_ru.pt');
+  e('silero-choose-file').disabled=running||choosingSilero;
+  if(sileroPresent&&!choosingSilero)e('silero-file-status').textContent='Модель v5_6_ru.pt уже находится в папке Speech.';
   for(const item of data.models){
    const row=document.createElement('div');row.className='library-item';
    const title=document.createElement('strong');title.textContent=item.id==='silero'?'Silero TTS':item.id==='kokoro'?'Kokoro-RU · эксперимент':'Piper TTS';
    const detail=document.createElement('span');detail.textContent=(item.ready?'Установлен':item.model_present?'Нужны зависимости':'Модель не установлена')+' · '+(item.bytes/1048576).toFixed(1)+' МБ · '+item.filename+(item.missing.length?' · Нет: '+item.missing.join(', '):'');
    row.append(title,detail);
-   if(!item.ready){const button=document.createElement('button');button.type='button';button.className='download';button.textContent='Установить';button.disabled=running;button.addEventListener('click',async()=>{if(!confirm(item.id==='kokoro'?'Установить экспериментальный Kokoro-RU? Нужен Python 3.12 и дополнительное место на диске. Silero не изменится. Условия модели: https://huggingface.co/zaakirio/kokoro-ru':'Установить модель и необходимые Python-пакеты из официальных источников? Потребуется интернет и свободное место.'))return;button.disabled=true;try{await modelRequest('/'+item.id+'/install'+(item.id==='silero'?'?source='+encodeURIComponent(e('silero-source').value):''),'POST');refreshModels();}catch(ex){e('model-message').textContent=ex.message;button.disabled=false;}});row.append(button);}
+   if(!item.ready){const button=document.createElement('button');button.type='button';button.className='download';button.textContent='Установить';button.disabled=running;button.addEventListener('click',async()=>{if(item.id==='silero'&&e('silero-source').value==='manual'&&!sileroPresent){e('silero-file-status').textContent='Сначала нажми «Выбрать файл .pt».';e('silero-choose-file').focus();return;}if(!confirm(item.id==='kokoro'?'Установить экспериментальный Kokoro-RU? Нужен Python 3.12 и дополнительное место на диске. Silero не изменится. Условия модели: https://huggingface.co/zaakirio/kokoro-ru':'Установить модель и необходимые Python-пакеты из официальных источников? Потребуется интернет и свободное место.'))return;button.disabled=true;try{await modelRequest('/'+item.id+'/install'+(item.id==='silero'?'?source='+encodeURIComponent(e('silero-source').value):''),'POST');refreshModels();}catch(ex){e('model-message').textContent=ex.message;button.disabled=false;}});row.append(button);}
    list.append(row);
   }
   e('model-space').textContent='Свободно на диске: '+(data.free_bytes/1073741824).toFixed(1)+' ГБ';
@@ -289,6 +292,17 @@ async function refreshModels(){
  }catch(ex){e('model-message').textContent=ex.message;}
 }
 e('models-refresh').addEventListener('click',refreshModels);
+function updateSileroFileControls(){e('silero-file-controls').hidden=!localSave||e('silero-source').value!=='manual';}
+e('silero-source').addEventListener('change',updateSileroFileControls);
+e('silero-choose-file').addEventListener('click',async()=>{
+ if(!localSave||choosingSilero)return;
+ choosingSilero=true;
+ const button=e('silero-choose-file'),status=e('silero-file-status');
+ button.disabled=true;status.textContent='Выбери файл в системном окне. Проверяем SHA-256 перед копированием.';
+ try{const data=await modelRequest('/silero/choose','POST');status.textContent='Файл проверен и импортирован: '+data.filename+' · '+(data.bytes/1048576).toFixed(1)+' МиБ. Теперь нажми «Установить» у Silero.';sileroPresent=true;}
+ catch(ex){status.textContent=ex.message;}
+ finally{choosingSilero=false;button.disabled=false;await refreshModels();}
+});
 async function refreshUpdates(check){
  const button=e('updates-check'),message=e('updates-message');
  button.disabled=true;message.textContent=check?'Проверяем GitHub…':'';
@@ -355,6 +369,7 @@ e('settings-restore').addEventListener('change',async event=>{
  }catch(ex){e('maintenance-message').textContent=ex.message;}finally{event.target.value='';}
 });
 try{const source=localStorage.getItem('speech.silero-source');if(['auto','drive','official','manual'].includes(source))e('silero-source').value=source;}catch{}
+updateSileroFileControls();
 e('silero-source').addEventListener('change',()=>{try{localStorage.setItem('speech.silero-source',e('silero-source').value);}catch{}});
 e('diagnostic-export').addEventListener('click',async()=>{
  try{

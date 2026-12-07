@@ -64,7 +64,7 @@ root.destroy()
         raise ValueError("Выбор файла отменён")
     return Path(result.stdout.strip())
 
-def install(folder, source="auto", progress=lambda **kw: None):
+def install(folder, source="auto", progress=lambda **kw: None, selected=None):
     folder.mkdir(parents=True, exist_ok=True)
     dest = folder / "v5_6_ru.pt"
     if dest.is_file() and dest.stat().st_size:
@@ -83,7 +83,7 @@ def install(folder, source="auto", progress=lambda **kw: None):
             elif choice == "drive":
                 drive_download(temp, progress)
             elif choice == "manual":
-                selected = choose_file()
+                selected = selected if selected is not None else choose_file()
                 if selected.stat().st_size > MAX_BYTES:
                     raise ValueError("Model too large")
                 shutil.copyfile(selected, temp)

@@ -27,7 +27,7 @@ Source: "..\installer-stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesu
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 [Icons]
-Name: "{userprograms}\Speech"; Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\installer\windows_launcher.py"""; WorkingDir: "{app}"; IconFilename: "{app}\public\speech.ico"
-Name: "{userdesktop}\Speech"; Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\installer\windows_launcher.py"""; WorkingDir: "{app}"; IconFilename: "{app}\public\speech.ico"; Tasks: desktopicon
+Name: "{userprograms}\Speech"; Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\installer\windows_launcher.py"""; WorkingDir: "{app}"; IconFilename: "{app}\public\speech.ico"; AppUserModelID: "Ol2Me.Speech"
+Name: "{userdesktop}\Speech"; Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\installer\windows_launcher.py"""; WorkingDir: "{app}"; IconFilename: "{app}\public\speech.ico"; AppUserModelID: "Ol2Me.Speech"; Tasks: desktopicon
 [Run]
 Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\installer\windows_launcher.py"""; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,Speech}"; Flags: nowait postinstall skipifsilent

@@ -76,6 +76,19 @@ def download(url, destination, validator=None):
     finally:
         temporary.unlink(missing_ok=True)
 
+def import_silero_file(folder):
+    """Pick and verify the model before installing Python dependencies."""
+    with LOCK:
+        if JOB["state"] == "running":
+            raise RuntimeError("Установка уже выполняется")
+        JOB.update(state="running", message="Выбор локального файла Silero", received=0, total=0)
+    try:
+        selected = silero_download.choose_file()
+        silero_download.install(folder, "manual", update, selected=selected)
+        return {"filename": selected.name, "bytes": selected.stat().st_size}
+    finally:
+        update(state="idle", message="", received=0, total=0)
+
 def install(engine, folder, source='auto'):
     try:
         folder.mkdir(parents=True, exist_ok=True)

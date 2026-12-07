@@ -146,3 +146,6 @@ Studio parameters and pronunciation dictionary are in a separate responsive moda
 
 ## 0.4.3 beta — experimental Windows installer
 Manually run the Windows installer workflow to build an unsigned x64 per-user Setup EXE. Bundles pinned checksum-verified Astral CPython 3.12.16 and core dependencies; no system Python installation or PATH changes. First launch creates a user environment in %LOCALAPPDATA%/Speech/data; voice models and optional packages remain outside program files. Existing Git/source models are not copied automatically. WebView2 must be available on Windows. Workflow tests silent installation and imports, not interactive audio or model installation. macOS DMG is not yet implemented. See INSTALL-RU.md.
+
+## 0.4.4 beta
+Windows native window icon and AppUserModelID; explicit local Silero picker imports the verified model before installing dependencies. Existing model files remain protected. Native icon and file dialog require real Windows verification.

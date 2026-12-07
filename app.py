@@ -175,6 +175,17 @@ async def model_inventory(request: HttpRequest):
     return await asyncio.to_thread(local_models.inventory, SILERO_DIR)
 
 
+@app.post("/api/models/silero/choose")
+async def model_choose(request: HttpRequest):
+    require_local(request)
+    try:
+        return await asyncio.to_thread(local_models.import_silero_file, SILERO_DIR)
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise HTTPException(422, str(exc)[:250]) from exc
+    except Exception as exc:
+        raise HTTPException(500, "Не удалось открыть файл модели. Проверь журнал запуска.") from exc
+
+
 @app.post("/api/models/{engine}/install")
 async def model_install(engine: str, request: HttpRequest, source: Literal['auto','drive','official','manual'] = 'auto'):
     require_local(request)

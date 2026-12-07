@@ -130,3 +130,5 @@
 .studio-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:14px 24px;border-top:1px solid var(--border);flex-shrink:0;text-align:left}
 .studio-dialog-footer .primary{width:auto;min-width:120px;height:44px;padding:0 24px}
 @media(max-width:640px){#studio-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 20px)}.studio-dialog-content.studio-settings{padding:8px 16px 16px}.studio-dialog-content .settings{grid-template-columns:1fr}.studio-dialog-footer{padding:12px 16px}}
+
+#silero-file-controls{margin:12px 0}#silero-choose-file{width:100%;min-height:44px}#silero-file-status{overflow-wrap:anywhere}
