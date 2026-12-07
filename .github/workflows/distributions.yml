@@ -20,6 +20,6 @@ jobs:
       - run: python scripts/package.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Speech-0.3.2-beta-distributions
+          name: Speech-0.3.3-beta-distributions
           path: dist/*.zip
           if-no-files-found: error

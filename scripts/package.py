@@ -15,7 +15,7 @@ def main():
     assets = [p for p in (ROOT / "public").iterdir() if p.is_file() and p.suffix in
               {".html",".css",".js",".svg",".png",".webmanifest"}]
     for platform, files in PLATFORMS.items():
-        target = dist / ("Speech-0.3.2-beta-" + platform + ".zip")
+        target = dist / ("Speech-0.3.3-beta-" + platform + ".zip")
         with ZipFile(target, "w", ZIP_DEFLATED) as archive:
             for p in [ROOT / name for name in COMMON + files] + assets:
                 archive.write(p, "Speech/" + p.relative_to(ROOT).as_posix())

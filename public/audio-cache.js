@@ -62,5 +62,21 @@ window.SpeechAudioCache = (() => {
       };
     }catch{}
   }
-  return {key,get,put,trim};
+  async function stats() {
+    const db=await open(); if(!db) throw Error('Кэш недоступен');
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(STORE,'readonly'), req=tx.objectStore(STORE).openCursor();
+      let count=0,bytes=0;
+      req.onsuccess=()=>{const cursor=req.result;if(cursor){count++;bytes+=cursor.value.blob?.size||0;cursor.continue();}};
+      tx.oncomplete=()=>resolve({count,bytes});tx.onerror=tx.onabort=()=>reject(Error('Не удалось прочитать кэш'));
+    });
+  }
+  async function clear() {
+    const db=await open(); if(!db) throw Error('Кэш недоступен');
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).clear();
+      tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>reject(Error('Не удалось очистить кэш'));
+    });
+  }
+  return {key,get,put,trim,stats,clear};
 })();

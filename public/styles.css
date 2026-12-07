@@ -32,3 +32,5 @@
 #models-panel summary{font-weight:750;cursor:pointer;color:var(--primary)}#model-items .download,#models-refresh{min-height:44px;width:100%;margin:8px 0}#model-progress{width:100%;accent-color:var(--primary);margin-top:12px}
 
 #updates-panel summary{font-weight:750;cursor:pointer;color:var(--primary)}#updates-panel .download{width:100%;min-height:44px;margin:10px 0}#updates-command pre{white-space:pre-wrap}
+
+#maintenance-panel summary{font-weight:750;cursor:pointer;color:var(--primary)}#maintenance-panel .upload{justify-content:center;min-height:44px;text-align:center}

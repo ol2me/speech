@@ -305,6 +305,66 @@ async function refreshUpdates(check){
 }
 e('updates-check').addEventListener('click',()=>refreshUpdates(true));
 e('updates-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText('git pull --ff-only origin main');e('updates-copy').textContent='Скопировано';}catch{e('updates-message').textContent='Скопируй команду вручную.';}});
+async function cacheStats(){
+ try{const info=await cache.stats();e('cache-info').textContent=info.count+' фрагментов · '+(info.bytes/1048576).toFixed(1)+' МиБ аудио';}
+ catch{e('cache-info').textContent='Кэш недоступен';}
+}
+e('cache-refresh').addEventListener('click',cacheStats);
+e('cache-clear').addEventListener('click',async()=>{
+ if(active||downloading||running){e('maintenance-message').textContent='Сначала останови озвучивание.';return;}
+ if(!confirm('Удалить временные аудиофрагменты? Сохранённые MP3 и настройки останутся.'))return;
+ const b=e('cache-clear');b.disabled=true;
+ try{await cache.clear();await cacheStats();e('maintenance-message').textContent='Кэш очищен.';}
+ catch(ex){e('maintenance-message').textContent=ex.message;}finally{b.disabled=false;}
+});
+function saveJson(name,data){
+ const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
+}
+e('settings-backup').addEventListener('click',()=>{
+ try{
+  savePreferences();
+  saveJson('speech-settings.json',{format:'speech-settings-v1',studio:JSON.parse(localStorage.getItem('speech.studio')),theme:localStorage.getItem('speech.theme')||'system',palette:localStorage.getItem('speech.palette')||'violet',source:e('silero-source').value});
+  e('maintenance-message').textContent='Резервная копия подготовлена.';
+ }catch(ex){e('maintenance-message').textContent=ex.message;}
+});
+e('settings-restore').addEventListener('change',async event=>{
+ const file=event.target.files?.[0];if(!file)return;
+ try{
+  if(file.size>500000)throw Error('Файл настроек слишком большой.');
+  const data=JSON.parse(await file.text()), s=data.studio;
+  if(data.format!=='speech-settings-v1'||!s||typeof s!=='object')throw Error('Неверный формат настроек.');
+  const restored={profileVersion:2};
+  for(const [key,def] of Object.entries(studioDefaults)){
+   const value=s[key]??def;
+   if(typeof value!==typeof def)throw Error('Неверное значение: '+key);
+   restored[key]=value;
+  }
+  if(!['speech','normal','ssml'].includes(restored['speech-style']))throw Error('Неверный режим речи.');
+  if(!['24000','48000'].includes(restored['sample-rate']))throw Error('Неверная частота.');
+  if(!/^\d+$/.test(restored['paragraph-pause'])||Number(restored['paragraph-pause'])>2000)throw Error('Неверная пауза.');
+  if(!/^-?\d+$/.test(restored.rate)||Math.abs(Number(restored.rate))>30)throw Error('Неверная скорость.');
+  window.SpeechText.dictionary(restored.dictionary);
+  if(typeof s.voice==='string'&&/^(ru-RU-DmitryNeural|ru-RU-SvetlanaNeural|en-US-GuyNeural|en-US-JennyNeural|piper:ru|silero:(xenia|kseniya|baya|aidar|eugene)|kokoro:(sveta|masha|dima))$/.test(s.voice))restored.voice=s.voice;
+  if(!['system','light','dark'].includes(data.theme)||!['violet','blue','teal','green','rose'].includes(data.palette))throw Error('Неверное оформление.');
+  if(!confirm('Заменить настройки и словарь из копии? Страница перезагрузится; несохранённый текст будет потерян.'))return;
+  stop();
+  localStorage.setItem('speech.studio',JSON.stringify(restored));localStorage.setItem('speech.theme',data.theme);localStorage.setItem('speech.palette',data.palette);
+  if(['auto','drive','official','manual'].includes(data.source))localStorage.setItem('speech.silero-source',data.source);
+  location.reload();
+ }catch(ex){e('maintenance-message').textContent=ex.message;}finally{event.target.value='';}
+});
+try{const source=localStorage.getItem('speech.silero-source');if(['auto','drive','official','manual'].includes(source))e('silero-source').value=source;}catch{}
+e('silero-source').addEventListener('change',()=>{try{localStorage.setItem('speech.silero-source',e('silero-source').value);}catch{}});
+e('diagnostic-export').addEventListener('click',async()=>{
+ try{
+  const data={format:'speech-diagnostics-v1',browser:navigator.userAgent,local:localSave,online:navigator.onLine};
+  try{data.cache=await cache.stats();}catch{}
+  if(localSave){const response=await fetch('./api/diagnostics',{headers:{'X-Speech-Local-Save':'1'},cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);data.server=await response.json();}
+  saveJson('speech-diagnostics.json',data);
+ }catch(ex){e('maintenance-message').textContent=ex.message;}
+});
+cacheStats();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
 counter();
 })();

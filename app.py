@@ -5,6 +5,8 @@ import asyncio
 import logging
 import os
 import re
+import sys
+import platform
 from pathlib import Path
 from typing import Literal
 
@@ -180,6 +182,16 @@ async def model_install(engine: str, request: HttpRequest, source: Literal['auto
     if not local_models.start(engine, SILERO_DIR, source):
         raise HTTPException(409, "Установка уже выполняется.")
     return {"status": "started"}
+
+
+@app.get("/api/diagnostics")
+async def diagnostics(request: HttpRequest):
+    require_local(request)
+    info = await asyncio.to_thread(local_models.inventory, SILERO_DIR)
+    return {"version": local_updates.VERSION, "python": platform.python_version(),
+            "system": platform.system(), "architecture": platform.machine(),
+            "free_bytes": info["free_bytes"], "models": info["models"],
+            "installation_state": info["job"]["state"]}
 
 
 @app.get("/api/updates")
