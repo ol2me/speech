@@ -197,7 +197,7 @@ async def update_check(request: HttpRequest):
 @app.get("/api/engines")
 async def engines():
     """Advertise Piper only when the local runtime and model are configured."""
-    return {"edge": True, "piper": LOCAL_PIPER_ENABLED and PIPER_MODEL.is_file(), "local_save": LOCAL_PIPER_ENABLED, "silero": LOCAL_PIPER_ENABLED and silero_model_path() is not None, "silero_version": silero_model_path().stem if LOCAL_PIPER_ENABLED and silero_model_path() else None, "kokoro": LOCAL_PIPER_ENABLED and local_kokoro.ready()}
+    return {"edge": True, "piper": LOCAL_PIPER_ENABLED and PIPER_MODEL.is_file() and PIPER_MODEL.with_suffix(".onnx.json").is_file() and not local_models.missing("piper"), "local_save": LOCAL_PIPER_ENABLED, "silero": LOCAL_PIPER_ENABLED and silero_model_path() is not None and not local_models.missing("silero"), "silero_version": silero_model_path().stem if LOCAL_PIPER_ENABLED and silero_model_path() else None, "kokoro": LOCAL_PIPER_ENABLED and local_kokoro.ready()}
 
 
 @app.post("/api/piper")
