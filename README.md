@@ -140,3 +140,6 @@ Responsive two-column editor/studio layout on wide screens, four management card
 
 ## 0.4.1 beta — settings dialog
 Moved model management, storage/backup/diagnostics and app information into a modal settings dialog beside the appearance button. Local-only controls remain restricted to local mode. The recording library stays in the main workspace. Keyboard tab navigation and Escape supported. Native installers are not yet built.
+
+## 0.4.2 beta — Silero studio dialog
+Studio parameters and pronunciation dictionary are in a separate responsive modal. Paragraph preview and regeneration stay on the workspace for quick access to selected text. Closing the dialog preserves editor text and automatically saved settings.

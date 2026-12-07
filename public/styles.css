@@ -117,3 +117,16 @@
  .settings-trigger{padding:10px}
 }
 @media(max-width:380px){.topbar .status-pill{max-width:100px;white-space:normal;text-align:center}}
+
+/* Silero studio modal keeps frequent paragraph actions on the workspace. */
+.studio-launcher{margin-top:18px}
+#studio-open{width:100%;min-height:48px;min-width:0}
+#studio-dialog{color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:24px;padding:0;width:min(780px,calc(100vw - 40px));max-height:calc(100dvh - 48px);box-shadow:0 24px 80px #0004}
+#studio-dialog::backdrop{background:rgba(20,18,26,.55)}
+.studio-close{border:0;background:var(--subtle);color:var(--text);width:40px;height:40px;flex-shrink:0;border-radius:50%;font-size:27px;line-height:1}
+.studio-dialog-content.studio-settings{margin:0;border:0;border-radius:0;padding:8px 24px 20px;overflow:auto;min-height:0}
+.studio-dialog-content .settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.studio-dialog-content .privacy{padding:0}
+.studio-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:14px 24px;border-top:1px solid var(--border);flex-shrink:0;text-align:left}
+.studio-dialog-footer .primary{width:auto;min-width:120px;height:44px;padding:0 24px}
+@media(max-width:640px){#studio-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 20px)}.studio-dialog-content.studio-settings{padding:8px 16px 16px}.studio-dialog-content .settings{grid-template-columns:1fr}.studio-dialog-footer{padding:12px 16px}}
