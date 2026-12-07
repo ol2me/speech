@@ -198,6 +198,7 @@ fetch('./api/engines',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+
   }
  }
  restoreVoice();updateEngineLabels();
+ if(config?.silero && matchMedia('(min-width:1000px)').matches)e('studio-settings').open=true;
 }).catch(()=>{if(['127.0.0.1','localhost','[::1]'].includes(location.hostname))err('Не удалось загрузить локальные голоса. Проверь /api/engines и консоль сервера.');});
 const studioDefaults={"speech-style":"speech","sample-rate":"48000","paragraph-pause":"500","auto-stress":true,"auto-yo":true,"bible-refs":true,"dictionary":"Иегова=Иег+ова\nИсаия=Ис+аия\nАввакум=Аввак+ум\nСофония=Соф+ония\nМалахия=Малах+ия\nЕкклесиаст=Екклеси+аст\nАвраам=Авра+ам\nИсаак=Иса+ак\nИаков=И+аков\nИеремия=Иерем+ия","rate":"0"};
 const prefIds=Object.keys(studioDefaults);

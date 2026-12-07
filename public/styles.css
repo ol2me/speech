@@ -34,3 +34,53 @@
 #updates-panel summary{font-weight:750;cursor:pointer;color:var(--primary)}#updates-panel .download{width:100%;min-height:44px;margin:10px 0}#updates-command pre{white-space:pre-wrap}
 
 #maintenance-panel summary{font-weight:750;cursor:pointer;color:var(--primary)}#maintenance-panel .upload{justify-content:center;min-height:44px;text-align:center}
+
+/* Desktop workspace: editor and transport stay together; secondary panels never stretch the editor. */
+.workspace,.editor-column,.studio-column,.management-grid{min-width:0}
+.management-nav{margin:24px 0 14px;padding:0 4px;color:var(--muted)}
+.management-nav h2{font-size:15px;letter-spacing:0}
+#transport-panel .card-head{margin-bottom:12px}
+#transport-panel .download{min-width:0}
+#editor-panel #text-input{display:block;min-height:260px}
+#transport-panel .action-buttons{display:grid;grid-template-columns:1fr 1fr}
+#transport-panel .download,#transport-panel .primary{width:100%;min-width:0}
+@media(min-width:1000px){
+ .shell{max-width:1800px;width:100%;padding:0 clamp(24px,3vw,56px)}
+ .topbar{height:76px}
+ .intro{padding:14px 0 22px}
+ .intro h1{font-size:32px;letter-spacing:-1px;margin:5px 0 7px}
+ .intro .eyebrow{margin:0}
+ .intro .subtitle{font-size:14px}
+ .workspace{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(350px,1fr);gap:20px;align-items:start}
+ .editor-column{position:sticky;top:16px}
+ .workspace .card{border-radius:22px;padding:20px;margin-bottom:16px}
+ #editor-panel #text-input{height:clamp(300px,calc(100dvh - 370px),820px);min-height:280px}
+ .studio-column .settings{display:grid;grid-template-columns:1fr;gap:10px;margin:16px 0}
+ .studio-column .studio-settings{margin-bottom:0}
+ .studio-column .studio-settings .settings{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .studio-column .studio-actions{grid-template-columns:1fr 1fr}
+ .management-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+ .management-grid .card{margin:0;border-radius:22px}
+ .management-nav{margin-top:10px}
+ footer{padding:24px 0}
+}
+@media(min-width:1450px){
+ .workspace{grid-template-columns:minmax(0,1.85fr) minmax(420px,1fr);gap:24px}
+ .studio-column .settings{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .management-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .management-grid .card{padding:18px}
+ .management-grid .library-actions{grid-template-columns:1fr}
+}
+@media(max-width:999px){
+ .workspace{display:flex;flex-direction:column}
+ .editor-column,.studio-column{width:100%}
+ .editor-column{display:contents}
+ #editor-panel{order:0}
+ .studio-column{order:1}
+ #transport-panel{order:2;width:100%}
+}
+@media(max-width:520px){
+ #transport-panel .action-buttons{grid-template-columns:1fr}
+ #editor-panel #text-input{min-height:245px}
+}
+@media(min-width:1000px) and (max-height:720px){.editor-column{position:static}}

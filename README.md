@@ -134,3 +134,6 @@ The storage panel reports cached audio size and permits clearing clips without d
 
 ## Release workflow
 The root VERSION file defines the package and GitHub release version. Run the **Publish Speech beta (current VERSION)** workflow on main to test, package, verify SHA-256 and publish the current prerelease. Existing releases are not overwritten. Update RELEASE.md and interface/installation documentation when changing versions.
+
+## 0.4.0 beta — desktop workspace
+Responsive two-column editor/studio layout on wide screens, four management cards on very wide screens, mobile layout retained. Optional native-window prototype: in the existing local environment install `pip install -r requirements-desktop.txt` and run `python desktop.py` after stopping the browser server. The browser launcher is unchanged. Webview profile is separate; export/import preferences when migrating. Native downloads, audio, OS webview dependencies and model installation must be tested on real Windows/macOS before packaging. No standalone installer yet.
