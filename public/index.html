@@ -47,7 +47,11 @@
 <div id="playback" hidden><div class="progress-track" id="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Прогресс"><div id="progress-fill"></div></div><div class="playback-footer"><span id="status" role="status">Подготовка…</span><button id="stop-button" class="stop">Остановить</button></div></div>
 </section>
 <p id="privacy-note" class="privacy">При нажатии «Слушать» или «Скачать MP3» текст отправляется через сервер в Microsoft для озвучивания. Требуется интернет.</p><p class="error" id="error" role="alert" hidden></p>
-</main>
-<footer>Speech 0.2.2 beta · Слушай с комфортом</footer>
+<section id="library-panel" class="card" hidden><details><summary>Мои аудиозаписи</summary>
+<p class="privacy">Папка сохранения MP3</p><p id="library-directory" class="library-path"></p>
+<div class="library-actions"><button id="library-choose" type="button" class="download">Выбрать папку</button><button id="library-open" type="button" class="download">Открыть папку</button><button id="library-reset" type="button" class="download">Папка по умолчанию</button><button id="library-refresh" type="button" class="download">Обновить список</button></div>
+<p id="library-message" role="status" class="privacy"></p><div id="library-items" class="library-items"></div>
+<p class="privacy">Показаны до 100 последних MP3 из текущей папки. Смена папки не перемещает старые файлы.</p></details></section></main>
+<footer>Speech 0.2.3 beta · Слушай с комфортом</footer>
 </div>
 </body></html>

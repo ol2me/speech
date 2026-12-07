@@ -134,6 +134,7 @@ async function saveMp3(){
     const saved=await response.json();
     if(id!==token)return;
     status.textContent='Файл сохранён: '+saved.filename+' • '+(combined.size/1048576).toFixed(1)+' МБ • Полный путь: '+saved.path;
+    refreshLibrary();
    }finally{release(controller);}
   }else{
    const link=URL.createObjectURL(combined);
@@ -181,6 +182,7 @@ window.addEventListener('offline',updateEngineLabels);
 updateEngineLabels();
 fetch('./api/engines',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(config=>{
  localSave=config?.local_save===true && ['127.0.0.1','localhost','[::1]'].includes(location.hostname);
+ if(localSave){e('library-panel').hidden=false;refreshLibrary();}
  if(config?.piper){
   const opt=document.createElement('option');opt.value='piper:ru';opt.textContent='Piper · русский (офлайн)';voice.appendChild(opt);
  }
@@ -225,6 +227,37 @@ e('preview-prepared').addEventListener('click',()=>{
 });
 e('preview-paragraph').addEventListener('click',()=>preview(false));
 e('regenerate-paragraph').addEventListener('click',()=>preview(true));
+async function libraryRequest(action='',method='GET'){
+ const response=await fetch('./api/library'+action,{method,headers:{'X-Speech-Local-Save':'1'},cache:'no-store'});
+ if(!response.ok){let message='Ошибка управления файлами (HTTP '+response.status+').';try{const data=await response.json();if(typeof data.detail==='string')message=data.detail;}catch{}throw Error(message);}
+ return response.json();
+}
+async function refreshLibrary(){
+ if(!localSave)return;
+ try{
+  const data=await libraryRequest();
+  e('library-directory').textContent=data.directory;
+  const list=e('library-items');list.replaceChildren();
+  if(!data.items.length){list.textContent='В этой папке пока нет MP3.';return;}
+  for(const item of data.items){
+   const row=document.createElement('div');row.className='library-item';
+   const title=document.createElement('strong');title.textContent=item.filename;
+   const meta=document.createElement('span');meta.textContent=new Date(item.modified*1000).toLocaleString('ru-RU')+' · '+(item.size/1048576).toFixed(1)+' МБ';
+   row.append(title,meta);list.append(row);
+  }
+ }catch(ex){e('library-message').textContent=ex.message;}
+}
+async function libraryAction(action){
+ const buttons=[e('library-choose'),e('library-open'),e('library-reset')];buttons.forEach(b=>b.disabled=true);
+ e('library-message').textContent=action==='/choose'?'Выбери папку в системном окне…':'';
+ try{await libraryRequest(action,'POST');e('library-message').textContent='';await refreshLibrary();}
+ catch(ex){e('library-message').textContent=ex.message;}
+ finally{buttons.forEach(b=>b.disabled=false);}
+}
+e('library-choose').addEventListener('click',()=>libraryAction('/choose'));
+e('library-open').addEventListener('click',()=>libraryAction('/open'));
+e('library-reset').addEventListener('click',()=>libraryAction('/reset'));
+e('library-refresh').addEventListener('click',refreshLibrary);
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
 counter();
 })();

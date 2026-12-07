@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Literal
 
 import edge_tts
+import local_library
 from fastapi import FastAPI, HTTPException, Request as HttpRequest
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
@@ -67,11 +68,12 @@ MAX_EXPORT_BYTES = 160 * 1024 * 1024
 def save_local_mp3(filename: str, data: bytes) -> Path:
     if not re.fullmatch(r"\d{8}-[\w -]{1,100}\.mp3", filename, re.UNICODE):
         raise ValueError("Invalid audio filename")
-    LOCAL_SAVE_DIR.mkdir(parents=True, exist_ok=True)
+    folder = local_library.directory(LOCAL_SAVE_DIR)
+    folder.mkdir(parents=True, exist_ok=True)
     stem = filename[:-4]
     for number in range(10000):
         name = filename if number == 0 else f"{stem} ({number}).mp3"
-        destination = LOCAL_SAVE_DIR / name
+        destination = folder / name
         try:
             with destination.open("xb") as output:
                 try:
@@ -86,17 +88,64 @@ def save_local_mp3(filename: str, data: bytes) -> Path:
     raise OSError("Too many files with this name")
 
 
-@app.post("/api/save-local")
-async def save_local(request: HttpRequest):
-    # Only the explicitly enabled local Windows instance may write files.
-    # A custom header blocks cross-origin HTML form submissions.
+def require_local(request: HttpRequest):
+    # No filesystem endpoints on the hosted instance or cross-origin pages.
+    if request.headers.get("sec-fetch-site") not in {None, "same-origin", "none"}:
+        raise HTTPException(403, "Same origin required")
     if not LOCAL_PIPER_ENABLED or request.client is None or request.client.host not in {"127.0.0.1", "::1"}:
         raise HTTPException(404, "Local saving unavailable")
+    if request.url.hostname not in {"127.0.0.1", "localhost", "::1"}:
+        raise HTTPException(403, "Local host required")
     if request.headers.get("x-speech-local-save") != "1":
         raise HTTPException(403, "Local save header required")
     origin = request.headers.get("origin")
     if origin and origin != str(request.base_url).rstrip("/"):
         raise HTTPException(403, "Invalid origin")
+
+
+
+@app.get("/api/library")
+async def library(request: HttpRequest):
+    require_local(request)
+    folder = local_library.directory(LOCAL_SAVE_DIR)
+    try:
+        items = await asyncio.to_thread(local_library.recordings, folder)
+    except OSError as exc:
+        raise HTTPException(500, "Не удалось прочитать папку MP3.") from exc
+    return {"directory": str(folder), "items": items}
+
+
+@app.post("/api/library/choose")
+async def library_choose(request: HttpRequest):
+    require_local(request)
+    try:
+        folder = await asyncio.to_thread(local_library.choose_directory, local_library.directory(LOCAL_SAVE_DIR))
+    except Exception as exc:
+        raise HTTPException(500, "Не удалось открыть выбор папки. Проверь наличие Tkinter.") from exc
+    return {"directory": str(folder or local_library.directory(LOCAL_SAVE_DIR)), "changed": folder is not None}
+
+
+@app.post("/api/library/reset")
+async def library_reset(request: HttpRequest):
+    require_local(request)
+    LOCAL_SAVE_DIR.mkdir(parents=True, exist_ok=True)
+    local_library.set_directory(LOCAL_SAVE_DIR)
+    return {"directory": str(LOCAL_SAVE_DIR)}
+
+
+@app.post("/api/library/open")
+async def library_open(request: HttpRequest):
+    require_local(request)
+    try:
+        await asyncio.to_thread(local_library.open_folder, local_library.directory(LOCAL_SAVE_DIR))
+    except OSError as exc:
+        raise HTTPException(500, "Не удалось открыть папку.") from exc
+    return {"status": "ok"}
+
+
+@app.post("/api/save-local")
+async def save_local(request: HttpRequest):
+    require_local(request)
     filename = request.query_params.get("filename", "")
     if not re.fullmatch(r"\d{8}-[\w -]{1,100}\.mp3", filename, re.UNICODE):
         raise HTTPException(422, "Invalid audio filename")

@@ -117,6 +117,7 @@ def test_local_save_disabled(monkeypatch):
 def test_save_local_filename_and_collision(monkeypatch, tmp_path):
     from app import save_local_mp3
     monkeypatch.setattr("app.LOCAL_SAVE_DIR", tmp_path)
+    monkeypatch.setattr("local_library.CONFIG", tmp_path / "config.json")
     name = "20261207-Привет мир.mp3"
     first = save_local_mp3(name, b"ID3first")
     second = save_local_mp3(name, b"ID3second")

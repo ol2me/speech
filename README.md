@@ -104,3 +104,6 @@ macOS experimental setup: install a compatible Python (3.12 recommended), unpack
 
 ## 0.2.2 beta
 Reference vocabulary covers 66 Bible books, including common Russian abbreviations, single verses, ranges and comma-separated verses within one chapter. Ambiguous `1 Цар` / `2 Цар` references are preserved, as are unsupported formats. Verify complex references manually. User dictionary import merges rules, with imported duplicates taking priority; export saves a UTF-8 TXT. Prepared-text preview lets users inspect current paragraph before synthesis. Original text is not changed.
+
+## 0.2.3 beta — local audio library
+Local mode has a My recordings panel showing up to 100 recent MP3 files in the active export folder, including existing files. Choose folder opens a native Tk directory picker (Tkinter is needed); Open folder invokes Explorer/Finder. Preferences live in ~/.speech/library.json, outside Git. Reset restores ~/Downloads/Speech. Changing folders does not move or delete files. These endpoints require loopback and a same-origin custom header and are disabled on Render. No cloud history is stored.
