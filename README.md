@@ -137,3 +137,6 @@ The root VERSION file defines the package and GitHub release version. Run the **
 
 ## 0.4.0 beta — desktop workspace
 Responsive two-column editor/studio layout on wide screens, four management cards on very wide screens, mobile layout retained. Optional native-window prototype: in the existing local environment install `pip install -r requirements-desktop.txt` and run `python desktop.py` after stopping the browser server. The browser launcher is unchanged. Webview profile is separate; export/import preferences when migrating. Native downloads, audio, OS webview dependencies and model installation must be tested on real Windows/macOS before packaging. No standalone installer yet.
+
+## 0.4.1 beta — settings dialog
+Moved model management, storage/backup/diagnostics and app information into a modal settings dialog beside the appearance button. Local-only controls remain restricted to local mode. The recording library stays in the main workspace. Keyboard tab navigation and Escape supported. Native installers are not yet built.

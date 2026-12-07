@@ -84,3 +84,36 @@
  #editor-panel #text-input{min-height:245px}
 }
 @media(min-width:1000px) and (max-height:720px){.editor-column{position:static}}
+
+/* Settings dialog: native modal, independent scrolling and responsive navigation. */
+.settings-trigger{display:flex;align-items:center;gap:7px;border:0;border-radius:100px;padding:10px 13px;background:var(--container);color:var(--primary);font-weight:750;font-size:13px;min-height:43px}
+.settings-trigger:focus-visible,#settings-close:focus-visible,.settings-tabs button:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+#settings-dialog{color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:24px;padding:0;width:min(900px,calc(100vw - 40px));max-height:calc(100dvh - 48px);box-shadow:0 24px 80px #0004}
+#settings-dialog::backdrop{background:rgba(20,18,26,.55)}
+.settings-visible{overflow:hidden}
+.settings-window{display:flex;flex-direction:column;max-height:calc(100dvh - 50px)}
+.settings-window-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 24px;border-bottom:1px solid var(--border);flex-shrink:0}
+.settings-window-header h2{font-size:22px}
+#settings-close{border:0;background:var(--subtle);color:var(--text);width:40px;height:40px;border-radius:50%;font-size:27px;line-height:1}
+.settings-window-body{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:0;overflow:hidden}
+.settings-tabs{padding:16px 12px;display:flex;flex-direction:column;gap:8px;background:var(--bg);border-right:1px solid var(--border)}
+.settings-tabs button{border:0;background:transparent;color:var(--text);text-align:left;padding:13px 14px;border-radius:14px;font-size:14px;font-weight:650;min-height:44px}
+.settings-tabs button[aria-selected="true"]{background:var(--container);color:var(--primary)}
+.settings-content{padding:20px 24px;overflow:auto;min-height:0;min-width:0}
+.settings-content h3{margin:0 0 16px;font-size:19px}
+.settings-content .privacy{padding:0}
+.settings-content a{color:var(--primary)}
+.settings-content #models-panel .field{margin:16px 0}
+.recordings-area{margin-top:12px}
+@media(max-width:640px){
+ #settings-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 20px);border-radius:20px}
+ .settings-window{max-height:calc(100dvh - 22px)}
+ .settings-window-header{padding:12px 16px}
+ .settings-window-body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+ .settings-tabs{flex-direction:row;border-right:0;border-bottom:1px solid var(--border);padding:8px;gap:4px;overflow-x:auto}
+ .settings-tabs button{flex:1;padding:10px 8px;text-align:center;font-size:12px}
+ .settings-content{padding:16px}
+ .settings-trigger span{display:none}
+ .settings-trigger{padding:10px}
+}
+@media(max-width:380px){.topbar .status-pill{max-width:100px;white-space:normal;text-align:center}}

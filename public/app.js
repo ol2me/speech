@@ -182,7 +182,7 @@ window.addEventListener('offline',updateEngineLabels);
 updateEngineLabels();
 fetch('./api/engines',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(config=>{
  localSave=config?.local_save===true && ['127.0.0.1','localhost','[::1]'].includes(location.hostname);
- if(localSave){e('library-panel').hidden=false;refreshLibrary();e('models-panel').hidden=false;refreshModels();e('updates-panel').hidden=false;refreshUpdates(false);}
+ if(localSave){e('library-panel').hidden=false;refreshLibrary();e('models-online-note').hidden=true;e('updates-check').hidden=false;refreshModels();refreshUpdates(false);}else{e('silero-source').disabled=true;e('models-refresh').hidden=true;}
  if(config?.piper){
   const opt=document.createElement('option');opt.value='piper:ru';opt.textContent='Piper · русский (офлайн)';voice.appendChild(opt);
  }
@@ -365,6 +365,27 @@ e('diagnostic-export').addEventListener('click',async()=>{
   saveJson('speech-diagnostics.json',data);
  }catch(ex){e('maintenance-message').textContent=ex.message;}
 });
+const settingsDialog=e('settings-dialog'),settingsTabs=[...settingsDialog.querySelectorAll('[role=tab]')];
+function selectSettingsTab(tab,focus=false){
+ for(const item of settingsTabs){const selected=item===tab;item.setAttribute('aria-selected',String(selected));item.tabIndex=selected?0:-1;e(item.getAttribute('aria-controls')).hidden=!selected;}
+ if(focus)tab.focus();
+}
+for(const tab of settingsTabs){
+ tab.addEventListener('click',()=>selectSettingsTab(tab));
+ tab.addEventListener('keydown',event=>{
+  const i=settingsTabs.indexOf(tab),keys={ArrowLeft:(i+2)%3,ArrowUp:(i+2)%3,ArrowRight:(i+1)%3,ArrowDown:(i+1)%3,Home:0,End:2};
+  if(Object.hasOwn(keys,event.key)){event.preventDefault();selectSettingsTab(settingsTabs[keys[event.key]],true);}
+ });
+}
+e('settings-open').addEventListener('click',()=>{
+ e('appearance').open=false;
+ if(!settingsDialog.open)settingsDialog.showModal();
+ document.body.classList.add('settings-visible');
+ if(localSave)refreshModels();
+ cacheStats();
+});
+e('settings-close').addEventListener('click',()=>settingsDialog.close());
+settingsDialog.addEventListener('close',()=>{document.body.classList.remove('settings-visible');e('settings-open').focus();});
 cacheStats();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
 counter();
