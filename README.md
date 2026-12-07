@@ -119,3 +119,6 @@ Install Python 3.12 separately (existing Speech environment is unchanged). Run `
 
 ## 0.3.0 beta — shareable source distributions
 See INSTALL-RU.md. Windows and macOS launchers install only core dependencies, then open the browser after the server is healthy. Optional local voices are installed through the manager; existing virtual environments and models are retained. Kokoro is deferred and excluded from distribution installers (experimental code stays in Git). GitHub Actions builds two small ZIP artifacts; these are not standalone signed native installers. The private repository remains private. Download artifacts with authorized access and share ZIPs privately, subject to applicable licenses.
+
+## 0.3.1 beta — optional Kokoro
+Kokoro is visible in the model manager and can be installed explicitly in a separate environment. No automatic downloads. Distributions include the small installer scripts, not the models or environments. Python 3.12 required; install status is shown by stage, download details in console. Experimental inference is still unverified on real machines.

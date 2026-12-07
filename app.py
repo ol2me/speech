@@ -175,7 +175,7 @@ async def model_inventory(request: HttpRequest):
 @app.post("/api/models/{engine}/install")
 async def model_install(engine: str, request: HttpRequest):
     require_local(request)
-    if engine not in local_models.MODELS:
+    if engine not in local_models.MODELS and engine != "kokoro":
         raise HTTPException(404, "Unknown model")
     if not local_models.start(engine, SILERO_DIR):
         raise HTTPException(409, "Установка уже выполняется.")

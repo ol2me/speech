@@ -197,7 +197,6 @@ fetch('./api/engines',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+
    const opt=document.createElement('option');opt.value='kokoro:'+id;opt.textContent='Kokoro · '+label+' (офлайн)';voice.appendChild(opt);
   }
  }
- e('kokoro-status').textContent=config?.kokoro?'Установлен и прошёл начальную проверку':'Не установлен. Используй отдельный установщик.';
  restoreVoice();updateEngineLabels();
 }).catch(()=>{if(['127.0.0.1','localhost','[::1]'].includes(location.hostname))err('Не удалось загрузить локальные голоса. Проверь /api/engines и консоль сервера.');});
 const studioDefaults={"speech-style":"speech","sample-rate":"48000","paragraph-pause":"500","auto-stress":true,"auto-yo":true,"bible-refs":true,"dictionary":"Иегова=Иег+ова\nИсаия=Ис+аия\nАввакум=Аввак+ум\nСофония=Соф+ония\nМалахия=Малах+ия\nЕкклесиаст=Екклеси+аст\nАвраам=Авра+ам\nИсаак=Иса+ак\nИаков=И+аков\nИеремия=Иерем+ия","rate":"0"};
@@ -277,10 +276,10 @@ async function refreshModels(){
   const running=data.job.state==='running';
   for(const item of data.models){
    const row=document.createElement('div');row.className='library-item';
-   const title=document.createElement('strong');title.textContent=item.id==='silero'?'Silero TTS':'Piper TTS';
+   const title=document.createElement('strong');title.textContent=item.id==='silero'?'Silero TTS':item.id==='kokoro'?'Kokoro-RU · эксперимент':'Piper TTS';
    const detail=document.createElement('span');detail.textContent=(item.ready?'Установлен':item.model_present?'Нужны зависимости':'Модель не установлена')+' · '+(item.bytes/1048576).toFixed(1)+' МБ · '+item.filename+(item.missing.length?' · Нет: '+item.missing.join(', '):'');
    row.append(title,detail);
-   if(!item.ready){const button=document.createElement('button');button.type='button';button.className='download';button.textContent='Установить';button.disabled=running;button.addEventListener('click',async()=>{if(!confirm('Установить модель и необходимые Python-пакеты из официальных источников? Потребуется интернет и свободное место.'))return;button.disabled=true;try{await modelRequest('/'+item.id+'/install','POST');refreshModels();}catch(ex){e('model-message').textContent=ex.message;button.disabled=false;}});row.append(button);}
+   if(!item.ready){const button=document.createElement('button');button.type='button';button.className='download';button.textContent='Установить';button.disabled=running;button.addEventListener('click',async()=>{if(!confirm(item.id==='kokoro'?'Установить экспериментальный Kokoro-RU? Нужен Python 3.12 и дополнительное место на диске. Silero не изменится. Условия модели: https://huggingface.co/zaakirio/kokoro-ru':'Установить модель и необходимые Python-пакеты из официальных источников? Потребуется интернет и свободное место.'))return;button.disabled=true;try{await modelRequest('/'+item.id+'/install','POST');refreshModels();}catch(ex){e('model-message').textContent=ex.message;button.disabled=false;}});row.append(button);}
    list.append(row);
   }
   e('model-space').textContent='Свободно на диске: '+(data.free_bytes/1073741824).toFixed(1)+' ГБ';

@@ -8,6 +8,7 @@ import threading
 import urllib.request
 import zipfile
 from pathlib import Path
+import local_kokoro
 
 LOCK = threading.Lock()
 JOB = {"state": "idle", "message": "", "received": 0, "total": 0}
@@ -36,6 +37,9 @@ def inventory(folder):
         items.append({"id": engine, "filename": path.name, "bytes": size,
                       "model_present": present, "missing": deps,
                       "ready": present and not deps})
+    kokoro_size = sum((local_kokoro.ASSETS / name).stat().st_size for name in local_kokoro.FILES if (local_kokoro.ASSETS / name).is_file())
+    items.append({"id": "kokoro", "filename": "Kokoro-RU (ONNX)", "bytes": kokoro_size,
+                  "model_present": local_kokoro.ready(), "missing": [], "ready": local_kokoro.ready()})
     with LOCK:
         job = dict(JOB)
     return {"models": items, "job": job, "free_bytes": shutil.disk_usage(folder.parent).free}
@@ -74,6 +78,10 @@ def download(url, destination, validator=None):
 def install(engine, folder):
     try:
         folder.mkdir(parents=True, exist_ok=True)
+        if engine == "kokoro":
+            local_kokoro.install_optional(update)
+            update(state="done", message="Kokoro installed")
+            return
         deps = missing(engine)
         if deps:
             update(message="Installing Python dependencies (may take several minutes)")
@@ -102,7 +110,7 @@ def install(engine, folder):
         update(state="error", message=type(exc).__name__ + ": " + str(exc)[:250])
 
 def start(engine, folder):
-    if engine not in MODELS:
+    if engine not in MODELS and engine != "kokoro":
         raise ValueError("Unknown model")
     with LOCK:
         if JOB["state"] == "running":

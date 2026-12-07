@@ -29,3 +29,25 @@ def synthesize_mp3(text, rate, speaker):
         if result.returncode or not output.is_file():
             raise RuntimeError("Kokoro inference failed; run installer smoke test")
         return output.read_bytes()
+
+def install_optional(progress):
+    """Create only the separate Kokoro environment, on explicit request."""
+    import shutil
+    if ready():
+        return
+    if not PYTHON.is_file():
+        progress(message="Создание отдельного окружения Python 3.12")
+        if os.name == "nt":
+            launcher = ["py", "-3.12"]
+        else:
+            executable = shutil.which("python3.12")
+            if not executable:
+                raise RuntimeError("Install Python 3.12 first")
+            launcher = [executable]
+        subprocess.run(launcher + ["-m", "venv", str(PYTHON.parent.parent)], check=True, timeout=300)
+    progress(message="Установка зависимостей Kokoro")
+    subprocess.run([str(PYTHON), "-m", "pip", "install", "--no-cache-dir", "-r", str(ROOT / "requirements-kokoro.txt")], check=True, timeout=1800)
+    progress(message="Загрузка моделей и проверка трёх голосов (подробности в консоли)")
+    subprocess.run([str(PYTHON), str(ROOT / "install_kokoro.py")], check=True, timeout=3600)
+    if not ready():
+        raise RuntimeError("Kokoro verification failed")
