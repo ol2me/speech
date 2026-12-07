@@ -26,7 +26,7 @@ function prepareSpeech(text,opts){
  for(const line of opts.dictionary.split('\n')){
   const pos=line.indexOf('=');if(pos<1)continue;
   const word=line.slice(0,pos).trim(),replacement=line.slice(pos+1).trim();if(!word||!replacement)continue;
-  const escaped=word.replace(/[.*+?^${}()|[\]\\]/g,'\\function snapshot(){const v=selectedVoice();return {voice:v,rate:Number(rate.value),provider:v.startsWith('silero:')?'silero':v.startsWith('piper:')?'piper':'edge'};}');
+  const escaped=word.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g, ch=>'\\'+ch);
   out=out.replace(new RegExp('(?<![\\p{L}\\p{N}])'+escaped+'(?![\\p{L}\\p{N}])','giu'),()=>replacement);
  }
  return out;
@@ -188,7 +188,7 @@ f.addEventListener('change',async()=>{const file=f.files?.[0];if(!file)return;if
 window.addEventListener('online',updateEngineLabels);
 window.addEventListener('offline',updateEngineLabels);
 updateEngineLabels();
-fetch('./api/engines',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(config=>{
+fetch('./api/engines',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(config=>{
  localSave=config?.local_save===true && ['127.0.0.1','localhost','[::1]'].includes(location.hostname);
  if(config?.piper){
   const opt=document.createElement('option');opt.value='piper:ru';opt.textContent='Piper · русский (офлайн)';voice.appendChild(opt);
@@ -200,7 +200,7 @@ fetch('./api/engines',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(confi
   }
  }
  restoreVoice();updateEngineLabels();
-}).catch(()=>{});
+}).catch(()=>{if(['127.0.0.1','localhost','[::1]'].includes(location.hostname))err('Не удалось загрузить локальные голоса. Проверь /api/engines и консоль сервера.');});
 const prefIds=['speech-style','sample-rate','paragraph-pause','auto-stress','auto-yo','bible-refs','dictionary','rate'];
 function savePreferences(){try{const prefs={voice:voice.value};for(const id of prefIds){const el=e(id);prefs[id]=el.type==='checkbox'?el.checked:el.value;}localStorage.setItem('speech.studio',JSON.stringify(prefs));}catch{}}
 let prefs={};try{prefs=JSON.parse(localStorage.getItem('speech.studio')||'{}')||{};}catch{}
