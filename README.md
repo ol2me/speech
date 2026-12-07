@@ -8,7 +8,7 @@ A minimal Material 3 / Material You-inspired progressive web application for And
 - Russian voices Dmitry / Svetlana; English voices Guy / Jenny.
 - Speed, playback, pause/resume, stop and progress.\n- Download the synthesized text as a single MP3 file (long documents are synthesized in segments; slight pauses may occur at boundaries).
 - Long texts are split into small segments (up to 200,000 characters total).
-- Responsive light/dark UI; installable PWA.
+- Material 3-inspired palettes (lavender, ocean, teal, sage, rose) and theme modes System / Light / Dark; settings saved in localStorage.\n- System mode follows the browser/OS light/dark preference. Wallpaper-extracted Android Dynamic Color is not available to this PWA.\n- Responsive, installable PWA.
 - No server-side text/audio storage.
 
 ## Deployment: free Render web service

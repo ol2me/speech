@@ -10,7 +10,7 @@ def test_health():
 
 def test_pwa_assets():
     for url in (
-        "/", "/app.js", "/styles.css", "/manifest.webmanifest",
+        "/", "/app.js", "/theme.js", "/styles.css", "/manifest.webmanifest",
         "/service-worker.js", "/icon.svg", "/icon-192.png", "/icon-512.png",
     ):
         assert client.get(url).status_code == 200, url

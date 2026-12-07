@@ -6,13 +6,13 @@
 <meta name="description" content="Слушай текст и файлы TXT/MD голосами Edge TTS">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-192.png"><link rel="stylesheet" href="./styles.css">
-<title>Speech — слушай текст</title><script defer src="./app.js"></script>
+<title>Speech — слушай текст</title><script defer src="./theme.js"></script><script defer src="./app.js"></script>
 </head>
 <body>
 <div class="shell">
 <header class="topbar">
 <div class="brand"><span class="logo" aria-hidden="true">◖♪</span><span>Speech</span></div>
-<span id="connection" class="status-pill">Онлайн-озвучивание</span>
+<div class="topbar-actions"><span id="connection" class="status-pill">Онлайн-озвучивание</span><details id="appearance" class="appearance"><summary aria-label="Настройки оформления" title="Настройки оформления"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 3a9 9 0 0 1 0 18M12 3a9 9 0 0 0 0 18"/></svg><span class="appearance-label">Тема</span></summary><div class="appearance-panel"><h2>Оформление</h2><fieldset class="theme-choices"><legend>Тема</legend><label><input type="radio" name="theme" value="system" checked><span>Как в системе</span></label><label><input type="radio" name="theme" value="light"><span>Светлая</span></label><label><input type="radio" name="theme" value="dark"><span>Тёмная</span></label></fieldset><fieldset class="palette-choices"><legend>Цветовая палитра</legend><div class="palette-grid"><label title="Фиолетовая"><input type="radio" name="palette" value="violet" checked><span class="swatch violet"></span><small>Лаванда</small></label><label title="Синяя"><input type="radio" name="palette" value="blue"><span class="swatch blue"></span><small>Океан</small></label><label title="Бирюзовая"><input type="radio" name="palette" value="teal"><span class="swatch teal"></span><small>Бирюза</small></label><label title="Зелёная"><input type="radio" name="palette" value="green"><span class="swatch green"></span><small>Шалфей</small></label><label title="Розовая"><input type="radio" name="palette" value="rose"><span class="swatch rose"></span><small>Роза</small></label></div></fieldset><p class="theme-note">Настройки сохраняются на этом устройстве. Системная тема меняется вместе с настройками телефона.</p></div></details></div>
 </header>
 <main>
 <section class="intro"><p class="eyebrow">ТЕКСТ → ГОЛОС</p><h1>Просто слушай.</h1><p class="subtitle">Вставь текст или открой документ — и нажми воспроизведение.</p></section>
