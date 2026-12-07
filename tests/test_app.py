@@ -31,28 +31,59 @@ def test_synthesis_validation():
 def test_synthesis_returns_audio(monkeypatch):
     class FakeCommunicate:
         def __init__(self, text, voice, rate):
-            pass
+            assert voice == "ru-RU-DmitryNeural"
+            assert rate == "+10%"
 
         async def stream(self):
             yield {"type": "audio", "data": b"ID3audio"}
 
     monkeypatch.setattr("app.edge_tts.Communicate", FakeCommunicate)
-    response = client.post("/api/tts", json={"text": "Hello"})
+    response = client.post("/api/tts", json={"text": "Hello", "rate": 10})
     assert response.status_code == 200
     assert response.content == b"ID3audio"
     assert response.headers["content-type"] == "audio/mpeg"
 
 
+def test_synthesis_retries_then_succeeds(monkeypatch):
+    attempts = []
+
+    class FlakyCommunicate:
+        def __init__(self, text, voice, rate):
+            attempts.append(1)
+
+        async def stream(self):
+            if len(attempts) < 3:
+                raise RuntimeError("intermittent upstream failure")
+            yield {"type": "audio", "data": b"ID3recovered"}
+
+    async def instant_sleep(_):
+        return None
+
+    monkeypatch.setattr("app.edge_tts.Communicate", FlakyCommunicate)
+    monkeypatch.setattr("app.asyncio.sleep", instant_sleep)
+    response = client.post("/api/tts", json={"text": "Hello"})
+    assert response.status_code == 200
+    assert response.content == b"ID3recovered"
+    assert len(attempts) == 3
+
+
 def test_synthesis_failure_returns_http_502(monkeypatch):
+    attempts = []
+
     class BrokenCommunicate:
         def __init__(self, text, voice, rate):
-            pass
+            attempts.append(1)
 
         async def stream(self):
             raise RuntimeError("upstream failure")
             yield
 
+    async def instant_sleep(_):
+        return None
+
     monkeypatch.setattr("app.edge_tts.Communicate", BrokenCommunicate)
+    monkeypatch.setattr("app.asyncio.sleep", instant_sleep)
     response = client.post("/api/tts", json={"text": "Hello"})
     assert response.status_code == 502
     assert "Microsoft Edge TTS" in response.json()["detail"]
+    assert len(attempts) == 3

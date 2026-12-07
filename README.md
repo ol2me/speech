@@ -46,7 +46,7 @@ node --check public/app.js
 
 ## Caveats and privacy
 
-- The `edge-tts` library uses Microsoft's Edge Read Aloud online endpoint, **not an official commercial API**. Availability and commercial usage terms are not guaranteed; review the terms before distributing this commercially. Service changes can interrupt synthesis.
+- The API makes up to three synthesis attempts for intermittent upstream failures, which may delay errors. Repeated failures can still occur due to Microsoft-side voice availability, throttling or Render's outbound IP. Check Render Logs for the exception class without logging document contents.\n- The `edge-tts` library uses Microsoft's Edge Read Aloud online endpoint, **not an official commercial API**. Availability and commercial usage terms are not guaranteed; review the terms before distributing this commercially. Service changes can interrupt synthesis.
 - Uploaded files are read locally in the browser. Audio requests send chunks of text through your deployed Render backend to Microsoft, on pressing **Слушать**. Do not use sensitive documents.
 - Audio is not stored by the server. Requires internet for synthesis.
 - On mobile, background playback and seamless transitions between long-text segments can be limited by the browser/OS. Generation of a segment can briefly interrupt playback.
