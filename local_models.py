@@ -9,6 +9,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 import local_kokoro
+import silero_download
 
 LOCK = threading.Lock()
 JOB = {"state": "idle", "message": "", "received": 0, "total": 0}
@@ -75,7 +76,7 @@ def download(url, destination, validator=None):
     finally:
         temporary.unlink(missing_ok=True)
 
-def install(engine, folder):
+def install(engine, folder, source='auto'):
     try:
         folder.mkdir(parents=True, exist_ok=True)
         if engine == "kokoro":
@@ -104,17 +105,17 @@ def install(engine, folder):
             download(url + ".json", path.with_suffix(".onnx.json"))
             download(url, path)
         else:
-            download(url, path, zipfile.is_zipfile)
+            silero_download.install(folder, source, update)
         update(state="done", message="Installed. Restart Speech if dependencies were added.")
     except Exception as exc:
         update(state="error", message=type(exc).__name__ + ": " + str(exc)[:250])
 
-def start(engine, folder):
+def start(engine, folder, source='auto'):
     if engine not in MODELS and engine != "kokoro":
         raise ValueError("Unknown model")
     with LOCK:
         if JOB["state"] == "running":
             return False
         JOB.update(state="running", message="Preparing", received=0, total=0)
-    threading.Thread(target=install, args=(engine, folder), daemon=True).start()
+    threading.Thread(target=install, args=(engine, folder, source), daemon=True).start()
     return True

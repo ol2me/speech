@@ -122,3 +122,6 @@ See INSTALL-RU.md. Windows and macOS launchers install only core dependencies, t
 
 ## 0.3.1 beta — optional Kokoro
 Kokoro is visible in the model manager and can be installed explicitly in a separate environment. No automatic downloads. Distributions include the small installer scripts, not the models or environments. Python 3.12 required; install status is shown by stage, download details in console. Experimental inference is still unverified on real machines.
+
+## 0.3.2 beta — Silero download mirror
+Explicit model installation supports Google Drive, official Silero server, automatic Drive-first fallback and local file picker. New v5.6 downloads must match the SHA-256 provided by the owner of a working local copy; this is not an independently published upstream checksum. gdown is installed only when Drive is used. Existing files are not overwritten. Drive availability and quota are not guaranteed. Model attribution: Silero Team (https://github.com/snakers4/silero-models); original model license applies. The mirror is supplied by the user.

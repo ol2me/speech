@@ -10,11 +10,8 @@ if not exist ".venv\Scripts\python.exe" (
 if errorlevel 1 goto failed
 ".venv\Scripts\python.exe" -m pip install numpy
 if errorlevel 1 goto failed
-if not exist voices mkdir voices
-if not exist "voices\v5_6_ru.pt" if not exist "voices\v5_5_ru.pt" (
- curl.exe --fail --location --connect-timeout 20 --retry 2 --progress-bar "https://models.silero.ai/models/tts/ru/v5_6_ru.pt" -o "voices\v5_6_ru.pt.part"
- if errorlevel 1 goto failed
- move /Y "voices\v5_6_ru.pt.part" "voices\v5_6_ru.pt"
+if not exist "voices\v5_5_ru.pt" (
+ ".venv\Scripts\python.exe" silero_download.py
  if errorlevel 1 goto failed
 )
 echo Silero installed. Restart Speech using start-local-windows.bat.
