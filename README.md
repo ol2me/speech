@@ -88,3 +88,6 @@ The FastAPI static-file allowlist includes `audio-cache.js`. If a browser cannot
 ## MP3 file names and locations
 
 Exports use the device's local date (YYYYMMDD) and the first two words of the prepared text, e.g. `20261207-Привет мир.mp3`. The local Windows server writes directly to `~/Downloads/Speech` and displays the actual full path; existing files are preserved with numeric suffixes. On Render the browser manages downloads, so the app displays the suggested filename and does not claim to know the actual filesystem path.
+
+## Optional Silero Russian voices (Windows)
+Stop the local server, run `install-silero-windows.bat` once, then restart using `start-local-windows.bat`. This installs CPU PyTorch and the official Silero v5.5 Russian model separately. Five voices appear when the model exists. Synthesis stays local; speed uses FFmpeg atempo. Allow several GB free disk space. Personal evaluation only until model licensing is verified. Performance and quality on the Surface are not benchmarked. The cloud server does not load Silero.

@@ -132,3 +132,9 @@ def test_local_save_rejects_traversal(monkeypatch, tmp_path):
     monkeypatch.setattr("app.LOCAL_SAVE_DIR", tmp_path)
     with pytest.raises(ValueError):
         save_local_mp3("../outside.mp3", b"ID3")
+
+
+def test_silero_disabled_on_cloud(monkeypatch):
+    monkeypatch.setattr("app.LOCAL_PIPER_ENABLED", False)
+    assert client.get("/api/engines").json()["silero"] is False
+    assert client.post("/api/silero", json={"text":"Привет", "voice":"silero:xenia"}).status_code == 404

@@ -14,9 +14,9 @@ function stop(){token++;for(const controller of controllers)controller.abort();c
 function markdown(source){return source.replace(/^---\s*\n[\s\S]*?\n---\s*\n/,'').replace(/```[\s\S]*?```/g,' ').replace(/!\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/^\s{0,3}#{1,6}\s+/gm,'').replace(/^\s*>\s?/gm,'').replace(/^\s*[-*+]\s+/gm,'').replace(/\*\*|__|~/g,'').replace(/`([^`]+)`/g,'$1');}
 function split(text){let rest=text.replace(/\r\n?/g,'\n').trim();const result=[];while(rest.length){if(rest.length<=2000){result.push(rest);break;}const c=rest.slice(0,2001);let cut=-1;for(const match of c.matchAll(/[.!?…][\s\n]+|\n\s*\n|[;:,]\s+|\s+/g)){const pos=match.index+match[0].length;if(pos>2000)break;if(pos>1000)cut=pos;}if(cut<1)cut=2000;result.push(rest.slice(0,cut).trim());rest=rest.slice(cut).trimStart();}return result.filter(Boolean);}
 function selectedVoice(){return voice.value;}
-function snapshot(){const v=selectedVoice();return {voice:v,rate:Number(rate.value),provider:v.startsWith('piper:')?'piper':'edge'};}
+function snapshot(){const v=selectedVoice();return {voice:v,rate:Number(rate.value),provider:v.startsWith('silero:')?'silero':v.startsWith('piper:')?'piper':'edge'};}
 async function requestAudio(part,signal,opts){
-  const endpoint=opts.provider==='piper'?'./api/piper':'./api/tts';
+  const endpoint=opts.provider==='edge'?'./api/tts':'./api/'+opts.provider;
   const body={text:part,voice:opts.voice,rate:opts.rate};
   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});
   if(!response.ok){let detail='Сервис озвучивания недоступен (HTTP '+response.status+').';try{const json=await response.json();if(typeof json.detail==='string')detail=json.detail;}catch{}throw Error(detail);}
@@ -67,7 +67,7 @@ async function nextChunk(id,opts){
    if(!active||id!==token)return;next++;progress(next/chunks.length);
   }
   if(active&&id===token){stop();status.textContent='Готово';}
- }catch(ex){if(id===token&&ex.name!=='AbortError'){const message=ex instanceof Error?ex.message:'Не удалось озвучить текст.';stop();err(message+' Проверь интернет и повтори попытку.');}}finally{running=false;}
+ }catch(ex){if(id===token&&ex.name!=='AbortError'){const message=ex instanceof Error?ex.message:'Не удалось озвучить текст.';stop();err(message+(opts.provider==='edge'?' Проверь интернет и повтори попытку.':' Проверь локальный сервер и повтори попытку.'));}}finally{running=false;}
 }
 function exportFilename(text, date=new Date()){
  const pad=n=>String(n).padStart(2,'0');
@@ -102,7 +102,7 @@ async function saveMp3(){
  }
  try{
   // Limit concurrency: unofficial Edge TTS frequently rejects bursts.
-  await Promise.all(Array.from({length:Math.min(2,parts.length)},()=>worker()));
+  await Promise.all(Array.from({length:Math.min(opts.provider==='edge'?2:1,parts.length)},()=>worker()));
   if(id!==token)return;
   if(failed)throw failed;
   // MP3 chunks are concatenated in original text order. Cached chunks
@@ -149,17 +149,30 @@ play.addEventListener('click',()=>{
 stopButton.addEventListener('click',stop);
 audio.addEventListener('timeupdate',()=>{if(active&&audio.duration&&Number.isFinite(audio.duration))progress((next+audio.currentTime/audio.duration)/chunks.length);});
 t.addEventListener('input',()=>{if(active||downloading)stop();counter();});
-voice.addEventListener('change',()=>{if(active||downloading)stop();});
+function updateEngineLabels(){
+ const provider=snapshot().provider;
+ const local=provider!=='edge';
+ e('engine-label').textContent=provider==='silero'?'Silero TTS':provider==='piper'?'Piper TTS':'Microsoft Edge TTS';
+ e('privacy-note').textContent=local?'Текст обрабатывается на твоём компьютере. Интернет для озвучивания не требуется.':'При нажатии «Слушать» или «Скачать MP3» текст отправляется через сервер в Microsoft для озвучивания. Требуется интернет.';
+ connection.textContent=local?'Локальная озвучка':navigator.onLine?'Онлайн-озвучивание':'Нет интернета';
+}
+voice.addEventListener('change',()=>{if(active||downloading)stop();updateEngineLabels();});
 rate.addEventListener('input',()=>{const n=Number(rate.value);rateLabel.textContent=n===0?'Обычная':(n>0?'+':'')+n+'%';if(active||downloading)stop();});
 f.addEventListener('change',async()=>{const file=f.files?.[0];if(!file)return;if(!/\.(txt|md)$/i.test(file.name)){err('Поддерживаются только файлы TXT и MD.');f.value='';return;}if(file.size>1048576){err('Файл слишком большой (максимум 1 МБ).');f.value='';return;}try{stop();t.value=await file.text();fileName.textContent=file.name;fileName.dataset.uploaded=file.name;counter();err('');}catch{err('Не удалось открыть файл.');}finally{f.value='';}});
-window.addEventListener('online',()=>connection.textContent='Онлайн-озвучивание');
-window.addEventListener('offline',()=>connection.textContent='Нет интернета');
-if(!navigator.onLine)connection.textContent='Нет интернета';
+window.addEventListener('online',updateEngineLabels);
+window.addEventListener('offline',updateEngineLabels);
+updateEngineLabels();
 fetch('./api/engines',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(config=>{
  localSave=config?.local_save===true && ['127.0.0.1','localhost','[::1]'].includes(location.hostname);
  if(config?.piper){
   const opt=document.createElement('option');opt.value='piper:ru';opt.textContent='Piper · русский (офлайн)';voice.appendChild(opt);
  }
+ if(config?.silero){
+  for(const [id,label] of [['xenia','Ксения (Xenia)'],['kseniya','Ксения (Kseniya)'],['baya','Бая'],['aidar','Айдар'],['eugene','Евгений']]){
+   const opt=document.createElement('option');opt.value='silero:'+id;opt.textContent='Silero · '+label+' (офлайн)';voice.appendChild(opt);
+  }
+ }
+ updateEngineLabels();
 }).catch(()=>{});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
 counter();

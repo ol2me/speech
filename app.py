@@ -23,6 +23,8 @@ VOICES = frozenset({
 MAX_ATTEMPTS = 3
 LOCAL_PIPER_ENABLED = os.environ.get("SPEECH_ENABLE_PIPER", "0") == "1"
 PIPER_MODEL = Path(__file__).resolve().parent / "voices" / "ru_RU-irina-medium.onnx"
+SILERO_MODEL = Path(__file__).resolve().parent / "voices" / "v5_5_ru.pt"
+SILERO_VOICES = frozenset({"xenia", "kseniya", "baya", "aidar", "eugene"})
 app = FastAPI(title="Speech PWA", docs_url=None, redoc_url=None)
 
 
@@ -104,7 +106,7 @@ async def save_local(request: HttpRequest):
 @app.get("/api/engines")
 async def engines():
     """Advertise Piper only when the local runtime and model are configured."""
-    return {"edge": True, "piper": LOCAL_PIPER_ENABLED and PIPER_MODEL.is_file(), "local_save": LOCAL_PIPER_ENABLED}
+    return {"edge": True, "piper": LOCAL_PIPER_ENABLED and PIPER_MODEL.is_file(), "local_save": LOCAL_PIPER_ENABLED, "silero": LOCAL_PIPER_ENABLED and SILERO_MODEL.is_file()}
 
 
 @app.post("/api/piper")
@@ -128,6 +130,25 @@ async def piper_speech(request: Request):
         content=result, media_type="audio/mpeg",
         headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
     )
+
+
+@app.post("/api/silero")
+async def silero_speech(request: Request):
+    if not LOCAL_PIPER_ENABLED or not SILERO_MODEL.is_file():
+        raise HTTPException(404, "Локальный Silero не установлен.")
+    if not request.voice.startswith("silero:") or request.voice[7:] not in SILERO_VOICES:
+        raise HTTPException(422, "Unsupported Silero voice")
+    if not request.text.strip():
+        raise HTTPException(422, "Text must not be empty")
+    try:
+        from local_silero import synthesize_mp3
+        result = await asyncio.to_thread(
+            synthesize_mp3, request.text, request.rate, request.voice[7:], SILERO_MODEL
+        )
+    except Exception as exc:
+        logger.exception("Local Silero failed: %s", type(exc).__name__)
+        raise HTTPException(502, "Ошибка Silero. Проверь консоль локального сервера.") from exc
+    return Response(content=result, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/health")
