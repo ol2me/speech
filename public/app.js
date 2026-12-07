@@ -297,7 +297,7 @@ async function refreshUpdates(check){
   if(!response.ok)throw Error('HTTP '+response.status);
   const data=await response.json();
   e('updates-version').textContent='Speech '+data.version+(data.commit?' · '+data.commit.slice(0,8):'');
-  const messages={archive:'Установка из архива. Для обновления нужен новый архив или Git-клон.',unsupported:'Проверка доступна для основной ветки оригинального репозитория.',modified:'Есть локальные изменения. Сохрани их перед обновлением.',ready:'Можно проверить наличие новой версии.',current:'Установлена актуальная версия.',different:'Версия в GitHub отличается от локальной. Для безопасного обновления останови сервер и используй команду ниже.',unavailable:'Не удалось проверить Git. Проверь интернет, наличие Git и доступ к приватному репозиторию.'};
+  const messages={archive:'Установка из архива. Для обновления нужен новый архив или Git-клон.',unsupported:'Проверка доступна для основной ветки оригинального репозитория.',modified:'Есть локальные изменения. Сохрани их перед обновлением.',ready:'Можно проверить наличие новой версии.',current:'Установлена актуальная версия.',different:'Версия в GitHub отличается от локальной. Для безопасного обновления останови сервер и используй команду ниже.',unavailable:'Не удалось проверить Git. Проверь интернет, наличие Git и доступ к GitHub.'};
   message.textContent=messages[data.state]||'Неизвестный статус';
   e('updates-command').hidden=data.state!=='different';
  }catch(ex){message.textContent='Не удалось проверить обновление: '+ex.message;}

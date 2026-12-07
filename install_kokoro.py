@@ -8,7 +8,8 @@ from pathlib import Path
 from huggingface_hub import hf_hub_download, HfApi
 
 ROOT = Path(__file__).resolve().parent
-ASSETS = ROOT / "voices" / "kokoro-ru"
+from speech_paths import DATA, VOICES
+ASSETS = VOICES / "kokoro-ru"
 REPO = "zaakirio/kokoro-ru"
 FILES = ("config.json", "onnx/model_quantized.onnx", "onnx/model_dima_quantized.onnx",
          "voices/sveta.bin", "voices/masha.bin", "voices/dima.bin")

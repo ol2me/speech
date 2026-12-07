@@ -7,8 +7,9 @@ import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-ASSETS = ROOT / "voices" / "kokoro-ru"
-PYTHON = ROOT / ".venv-kokoro" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+from speech_paths import DATA, VOICES
+ASSETS = VOICES / "kokoro-ru"
+PYTHON = DATA / ".venv-kokoro" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 LOCK = threading.Lock()
 FILES = ("config.json", "onnx/model_quantized.onnx", "onnx/model_dima_quantized.onnx",
          "voices/sveta.bin", "voices/masha.bin", "voices/dima.bin")
@@ -33,12 +34,13 @@ def synthesize_mp3(text, rate, speaker):
 def install_optional(progress):
     """Create only the separate Kokoro environment, on explicit request."""
     import shutil
+    import sys
     if ready():
         return
     if not PYTHON.is_file():
         progress(message="Создание отдельного окружения Python 3.12")
         if os.name == "nt":
-            launcher = ["py", "-3.12"]
+            launcher = [sys.executable] if os.environ.get("SPEECH_DATA_DIR") else ["py", "-3.12"]
         else:
             executable = shutil.which("python3.12")
             if not executable:

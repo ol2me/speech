@@ -11,3 +11,6 @@ voices/
 *.onnx.json
 
 .venv-kokoro/
+
+/installer-stage/
+/installer-dist/

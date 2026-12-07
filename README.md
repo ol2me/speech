@@ -143,3 +143,6 @@ Moved model management, storage/backup/diagnostics and app information into a mo
 
 ## 0.4.2 beta — Silero studio dialog
 Studio parameters and pronunciation dictionary are in a separate responsive modal. Paragraph preview and regeneration stay on the workspace for quick access to selected text. Closing the dialog preserves editor text and automatically saved settings.
+
+## 0.4.3 beta — experimental Windows installer
+Manually run the Windows installer workflow to build an unsigned x64 per-user Setup EXE. Bundles pinned checksum-verified Astral CPython 3.12.16 and core dependencies; no system Python installation or PATH changes. First launch creates a user environment in %LOCALAPPDATA%/Speech/data; voice models and optional packages remain outside program files. Existing Git/source models are not copied automatically. WebView2 must be available on Windows. Workflow tests silent installation and imports, not interactive audio or model installation. macOS DMG is not yet implemented. See INSTALL-RU.md.

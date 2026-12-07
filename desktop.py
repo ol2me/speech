@@ -35,7 +35,7 @@ def main():
             else:
                 raise RuntimeError("Speech server did not start")
             webview.create_window("Speech", "http://127.0.0.1:8000", width=1360, height=850, min_size=(640, 480))
-            webview.start(private_mode=False, storage_path=str(Path.home() / ".speech" / "desktop-webview"))
+            webview.start(gui="edgechromium" if os.name == "nt" else None, private_mode=False, storage_path=str(Path.home() / ".speech" / "desktop-webview"))
         finally:
             server.should_exit = True
             thread.join(timeout=5)

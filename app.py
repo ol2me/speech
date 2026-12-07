@@ -15,6 +15,7 @@ import local_library
 import local_models
 import local_updates
 import local_kokoro
+from speech_paths import VOICES as MODEL_DIR
 from fastapi import FastAPI, HTTPException, Request as HttpRequest
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
@@ -29,8 +30,8 @@ VOICES = frozenset({
 # helps when independent requests intermittently return no audio on Render.
 MAX_ATTEMPTS = 3
 LOCAL_PIPER_ENABLED = os.environ.get("SPEECH_ENABLE_PIPER", "0") == "1"
-PIPER_MODEL = Path(__file__).resolve().parent / "voices" / "ru_RU-irina-medium.onnx"
-SILERO_DIR = Path(__file__).resolve().parent / "voices"
+PIPER_MODEL = MODEL_DIR / "ru_RU-irina-medium.onnx"
+SILERO_DIR = MODEL_DIR
 
 
 def silero_model_path():

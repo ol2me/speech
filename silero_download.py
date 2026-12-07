@@ -107,5 +107,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", choices=["auto","drive","official","manual"], default="auto")
     args = parser.parse_args()
-    install(Path(__file__).resolve().parent / "voices", args.source,
+    from speech_paths import VOICES
+    install(VOICES, args.source,
             lambda **kw: print(kw.get("message", str(kw.get("received",0))+" bytes"), flush=True))

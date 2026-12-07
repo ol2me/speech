@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 if not re.fullmatch(r"\d+\.\d+\.\d+-beta", VERSION):
     raise ValueError("Invalid VERSION")
-COMMON = ["VERSION","desktop.py","requirements-desktop.txt","app.py","local_library.py","local_models.py","silero_download.py","local_updates.py","local_piper.py",
+COMMON = ["VERSION","speech_paths.py","desktop.py","requirements-desktop.txt","app.py","local_library.py","local_models.py","silero_download.py","local_updates.py","local_piper.py",
           "local_silero.py","local_kokoro.py","kokoro_worker.py","install_kokoro.py","requirements-kokoro.txt","launch_local.py","requirements.txt",
           "requirements-local.txt","README.md","INSTALL-RU.md"]
 PLATFORMS = {

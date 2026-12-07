@@ -6,7 +6,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-ASSETS = ROOT / "voices" / "kokoro-ru"
+from speech_paths import DATA, VOICES
+ASSETS = VOICES / "kokoro-ru"
 
 def phoneme_parts(text, g2p, vocab):
     pending = [text.strip()]

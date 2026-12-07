@@ -90,13 +90,13 @@ def install(engine, folder, source='auto'):
             if engine == "silero":
                 packages.append("numpy")
                 if "torch" in deps:
-                    cmd = [sys.executable, "-m", "pip", "install", "torch"]
+                    cmd = [sys.executable, "-m", "pip", "install", "--no-cache-dir", "torch"]
                     if sys.platform == "win32":
                         cmd += ["--index-url", "https://download.pytorch.org/whl/cpu"]
                     subprocess.run(cmd, check=True, timeout=1800)
             else:
                 packages.append("piper-tts>=1.9,<2")
-            subprocess.run([sys.executable, "-m", "pip", "install", *packages], check=True, timeout=1800)
+            subprocess.run([sys.executable, "-m", "pip", "install", "--no-cache-dir", *packages], check=True, timeout=1800)
             import importlib
             importlib.invalidate_caches()
         filename, url = MODELS[engine]
