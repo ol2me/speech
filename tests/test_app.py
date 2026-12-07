@@ -87,3 +87,16 @@ def test_synthesis_failure_returns_http_502(monkeypatch):
     assert response.status_code == 502
     assert "Microsoft Edge TTS" in response.json()["detail"]
     assert len(attempts) == 3
+
+
+def test_local_piper_disabled_by_default():
+    response = client.get("/api/engines")
+    assert response.status_code == 200
+    assert response.json()["edge"] is True
+    assert isinstance(response.json()["piper"], bool)
+
+
+def test_piper_route_disabled_without_model(monkeypatch):
+    monkeypatch.setattr("app.LOCAL_PIPER_ENABLED", False)
+    response = client.post("/api/piper", json={"text": "Привет", "voice": "piper:ru"})
+    assert response.status_code == 404

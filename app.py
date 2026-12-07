@@ -20,6 +20,8 @@ VOICES = frozenset({
 # The library already retries early WebSocket closures. A small outer retry
 # helps when independent requests intermittently return no audio on Render.
 MAX_ATTEMPTS = 3
+LOCAL_PIPER_ENABLED = os.environ.get("SPEECH_ENABLE_PIPER", "0") == "1"
+PIPER_MODEL = Path(__file__).resolve().parent / "voices" / "ru_RU-irina-medium.onnx"
 app = FastAPI(title="Speech PWA", docs_url=None, redoc_url=None)
 
 
@@ -42,6 +44,35 @@ async def fetch_audio(request: Request) -> bytes:
     if not result:
         raise edge_tts.exceptions.NoAudioReceived("No audio data from Edge TTS")
     return result
+
+
+@app.get("/api/engines")
+async def engines():
+    """Advertise Piper only when the local runtime and model are configured."""
+    return {"edge": True, "piper": LOCAL_PIPER_ENABLED and PIPER_MODEL.is_file()}
+
+
+@app.post("/api/piper")
+async def piper_speech(request: Request):
+    """Optional offline engine. Disabled on Render and bound to localhost in setup."""
+    if not LOCAL_PIPER_ENABLED or not PIPER_MODEL.is_file():
+        raise HTTPException(404, "Локальный Piper не установлен.")
+    if request.voice != "piper:ru":
+        raise HTTPException(422, "Unsupported Piper voice")
+    if not request.text.strip():
+        raise HTTPException(422, "Text must not be empty")
+    try:
+        from local_piper import synthesize_mp3
+        result = await asyncio.to_thread(
+            synthesize_mp3, request.text, request.rate, PIPER_MODEL
+        )
+    except Exception as exc:
+        logger.exception("Local Piper failed: %s", type(exc).__name__)
+        raise HTTPException(502, "Ошибка локального Piper. Проверь модель и установленные зависимости.") from exc
+    return Response(
+        content=result, media_type="audio/mpeg",
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @app.get("/api/health")

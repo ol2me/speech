@@ -4,3 +4,8 @@ __pycache__/
 .env
 .pytest_cache/
 .DS_Store
+
+# Downloaded local TTS models
+voices/
+*.onnx
+*.onnx.json

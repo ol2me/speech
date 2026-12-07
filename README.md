@@ -6,10 +6,37 @@ A minimal Material 3 / Material You-inspired progressive web application for And
 
 - Paste text or upload TXT / Markdown files (up to 1 MB).
 - Russian voices Dmitry / Svetlana; English voices Guy / Jenny.
-- Speed, playback, pause/resume, stop and progress.\n- Download the synthesized text as a single MP3 file (long documents are synthesized in segments; slight pauses may occur at boundaries).
+- Speed, playback, pause/resume, stop and progress.
+- Download the synthesized text as a single MP3 file (long documents are synthesized in segments; slight pauses may occur at boundaries).
 - Long texts are split into small segments (up to 200,000 characters total).
-- Material 3-inspired palettes (lavender, ocean, teal, sage, rose) and theme modes System / Light / Dark; settings saved in localStorage.\n- System mode follows the browser/OS light/dark preference. Wallpaper-extracted Android Dynamic Color is not available to this PWA.\n- Responsive, installable PWA.
+- Material 3-inspired palettes (lavender, ocean, teal, sage, rose) and theme modes System / Light / Dark; settings saved in localStorage.
+- System mode follows the browser/OS light/dark preference. Wallpaper-extracted Android Dynamic Color is not available to this PWA.
+- Responsive, installable PWA.
 - No server-side text/audio storage.
+
+## Fast MP3 and offline mode
+
+- MP3 export runs **two synthesis requests concurrently** rather than sequentially. This is a conservative default for the unofficial Edge service.
+- Generated fragments are cached in **IndexedDB on your device**, keyed by SHA-256 of the voice, speed and fragment. No original document is stored in this cache.
+- If an export fails, choose **Download MP3** again: completed fragments are reused even after a page refresh, unless your browser clears site data. Cache best-effort trims after about 160 fragments; older content may need re-synthesis.
+- First-time exports still require network and can fail if Microsoft rate-limits requests. No guaranteed 2× speedup.
+- MP3 files are assembled from ordered audio fragments; brief gaps are possible.
+
+### Offline Piper on Surface Pro 7 (Windows)
+
+**Optional:** the Render-hosted application never installs Piper. To run entirely locally:
+
+1. Install Python 3.11+ with the Windows Python launcher (`py -3 --version`), and Git.
+2. Clone this repository or download the source to your Windows PC.
+3. Run **`start-local-windows.bat`** from the repository folder. On first launch, it creates `.venv`, installs `requirements-local.txt`, and downloads the Russian Piper **Irina** model into `voices/`.
+4. Open **http://127.0.0.1:8000** on the Surface. Select **Piper · русский (офлайн)** in the voices list; the regular Microsoft voices are still available with internet.
+5. Download MP3 the usual way. Local Piper runs without sending text to Microsoft; unlike Edge, it needs no internet after initial installation.
+
+The Piper model runs on CPU; exact speed and quality on the Surface Pro 7 Core i5 / 8 GB RAM are **not yet benchmarked**. The first installation requires internet, several hundred MB of storage and compatible Python wheels. If installation fails, send the terminal error.
+
+Security: the local server listens on **127.0.0.1** only. It cannot be used from the phone automatically. For offline mode on the phone, a separate Android integration would be necessary.
+
+**Licenses:** the modern `piper-tts` runtime is GPL-3.0; individual model voice licenses vary. The optional local installation must be reviewed before packaging/distribution as a proprietary commercial app. This repository does not redistribute voice models.
 
 ## Deployment: free Render web service
 
@@ -40,13 +67,14 @@ Open http://localhost:8000. HTTPS hosting is required to install the PWA on a ph
 
 ```sh
 pip install -r requirements-dev.txt
-pytest -q
+python -m pytest -q
 node --check public/app.js
 ```
 
 ## Caveats and privacy
 
-- The API makes up to three synthesis attempts for intermittent upstream failures, which may delay errors. Repeated failures can still occur due to Microsoft-side voice availability, throttling or Render's outbound IP. Check Render Logs for the exception class without logging document contents.\n- The `edge-tts` library uses Microsoft's Edge Read Aloud online endpoint, **not an official commercial API**. Availability and commercial usage terms are not guaranteed; review the terms before distributing this commercially. Service changes can interrupt synthesis.
+- The API makes up to three synthesis attempts for intermittent upstream failures, which may delay errors. Repeated failures can still occur due to Microsoft-side voice availability, throttling or Render's outbound IP. Check Render Logs for the exception class without logging document contents.
+- The `edge-tts` library uses Microsoft's Edge Read Aloud online endpoint, **not an official commercial API**. Availability and commercial usage terms are not guaranteed; review the terms before distributing this commercially. Service changes can interrupt synthesis.
 - Uploaded files are read locally in the browser. Audio requests send chunks of text through your deployed Render backend to Microsoft, on pressing **Слушать**. Do not use sensitive documents.
 - Audio is not stored by the server. Requires internet for synthesis.
 - On mobile, background playback and seamless transitions between long-text segments can be limited by the browser/OS. Generation of a segment can briefly interrupt playback.
