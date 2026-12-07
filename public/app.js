@@ -3,7 +3,7 @@
 const e=id=>document.getElementById(id);
 const t=e('text-input'),f=e('file-input'),fileName=e('file-name'),count=e('text-count'),voice=e('voice'),rate=e('rate'),rateLabel=e('rate-label'),play=e('play-button'),download=e('download-button'),playLabel=e('play-label'),icon=e('play-icon'),panel=e('playback'),bar=e('progress-bar'),fill=e('progress-fill'),status=e('status'),stopButton=e('stop-button'),error=e('error'),connection=e('connection');
 const audio=new Audio(),cache=window.SpeechAudioCache || null;
-let chunks=[],next=0,active=false,paused=false,running=false,token=0,controllers=new Set(),url=null,downloading=false,localSave=false;
+let chunks=[],next=0,active=false,paused=false,running=false,token=0,controllers=new Set(),url=null,downloading=false,localSave=false,sileroVersion='';
 const icons={play:'<path d="M8 5.5v13l10-6.5z"/>',pause:'<path d="M7 5h4v14H7zm6 0h4v14h-4z"/>',wait:'<path d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-7-7z"/>'};
 function mode(v){playLabel.textContent={play:'Слушать',pause:'Пауза',resume:'Продолжить',wait:'Подготовка…'}[v];icon.innerHTML=icons[v==='pause'?'pause':v==='wait'?'wait':'play'];play.disabled=v==='wait';}
 function err(message){error.textContent=message;error.hidden=!message;}
@@ -29,7 +29,7 @@ async function synthesize(part,signal,opts){
   let id=null;
   if(cache){
     try{
-      id=await cache.key(part,opts.voice,opts.rate);
+      id=await cache.key(part,opts.provider==='silero'?opts.voice+':'+sileroVersion:opts.voice,opts.rate);
       if(signal?.aborted)throw new DOMException('Aborted','AbortError');
       const stored=await cache.get(id);
       if(stored)return stored;
@@ -152,7 +152,7 @@ t.addEventListener('input',()=>{if(active||downloading)stop();counter();});
 function updateEngineLabels(){
  const provider=snapshot().provider;
  const local=provider!=='edge';
- e('engine-label').textContent=provider==='silero'?'Silero TTS':provider==='piper'?'Piper TTS':'Microsoft Edge TTS';
+ e('engine-label').textContent=provider==='silero'?'Silero TTS '+sileroVersion.replace('v','').replace('_ru','').replace('_','.'):provider==='piper'?'Piper TTS':'Microsoft Edge TTS';
  e('privacy-note').textContent=local?'Текст обрабатывается на твоём компьютере. Интернет для озвучивания не требуется.':'При нажатии «Слушать» или «Скачать MP3» текст отправляется через сервер в Microsoft для озвучивания. Требуется интернет.';
  connection.textContent=local?'Локальная озвучка':navigator.onLine?'Онлайн-озвучивание':'Нет интернета';
 }
@@ -168,6 +168,7 @@ fetch('./api/engines',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(confi
   const opt=document.createElement('option');opt.value='piper:ru';opt.textContent='Piper · русский (офлайн)';voice.appendChild(opt);
  }
  if(config?.silero){
+  sileroVersion=config.silero_version||'v5_5_ru';
   for(const [id,label] of [['xenia','Ксения (Xenia)'],['kseniya','Ксения (Kseniya)'],['baya','Бая'],['aidar','Айдар'],['eugene','Евгений']]){
    const opt=document.createElement('option');opt.value='silero:'+id;opt.textContent='Silero · '+label+' (офлайн)';voice.appendChild(opt);
   }

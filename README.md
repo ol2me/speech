@@ -91,3 +91,5 @@ Exports use the device's local date (YYYYMMDD) and the first two words of the pr
 
 ## Optional Silero Russian voices (Windows)
 Stop the local server, run `install-silero-windows.bat` once, then restart using `start-local-windows.bat`. This installs CPU PyTorch and the official Silero v5.5 Russian model separately. Five voices appear when the model exists. Synthesis stays local; speed uses FFmpeg atempo. Allow several GB free disk space. Personal evaluation only until model licensing is verified. Performance and quality on the Surface are not benchmarked. The cloud server does not load Silero.
+
+Silero v5.6 (`voices/v5_6_ru.pt`) is preferred when present; v5.5 remains supported. A manually downloaded complete official model does not need to be renamed or downloaded again. Cache keys distinguish model versions.

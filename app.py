@@ -23,7 +23,12 @@ VOICES = frozenset({
 MAX_ATTEMPTS = 3
 LOCAL_PIPER_ENABLED = os.environ.get("SPEECH_ENABLE_PIPER", "0") == "1"
 PIPER_MODEL = Path(__file__).resolve().parent / "voices" / "ru_RU-irina-medium.onnx"
-SILERO_MODEL = Path(__file__).resolve().parent / "voices" / "v5_5_ru.pt"
+SILERO_DIR = Path(__file__).resolve().parent / "voices"
+
+
+def silero_model_path():
+    return next((SILERO_DIR / name for name in ("v5_6_ru.pt", "v5_5_ru.pt") if (SILERO_DIR / name).is_file() and (SILERO_DIR / name).stat().st_size > 0), None)
+
 SILERO_VOICES = frozenset({"xenia", "kseniya", "baya", "aidar", "eugene"})
 app = FastAPI(title="Speech PWA", docs_url=None, redoc_url=None)
 
@@ -106,7 +111,7 @@ async def save_local(request: HttpRequest):
 @app.get("/api/engines")
 async def engines():
     """Advertise Piper only when the local runtime and model are configured."""
-    return {"edge": True, "piper": LOCAL_PIPER_ENABLED and PIPER_MODEL.is_file(), "local_save": LOCAL_PIPER_ENABLED, "silero": LOCAL_PIPER_ENABLED and SILERO_MODEL.is_file()}
+    return {"edge": True, "piper": LOCAL_PIPER_ENABLED and PIPER_MODEL.is_file(), "local_save": LOCAL_PIPER_ENABLED, "silero": LOCAL_PIPER_ENABLED and silero_model_path() is not None, "silero_version": silero_model_path().stem if LOCAL_PIPER_ENABLED and silero_model_path() else None}
 
 
 @app.post("/api/piper")
@@ -134,7 +139,8 @@ async def piper_speech(request: Request):
 
 @app.post("/api/silero")
 async def silero_speech(request: Request):
-    if not LOCAL_PIPER_ENABLED or not SILERO_MODEL.is_file():
+    model_path = silero_model_path() if LOCAL_PIPER_ENABLED else None
+    if model_path is None:
         raise HTTPException(404, "Локальный Silero не установлен.")
     if not request.voice.startswith("silero:") or request.voice[7:] not in SILERO_VOICES:
         raise HTTPException(422, "Unsupported Silero voice")
@@ -143,7 +149,7 @@ async def silero_speech(request: Request):
     try:
         from local_silero import synthesize_mp3
         result = await asyncio.to_thread(
-            synthesize_mp3, request.text, request.rate, request.voice[7:], SILERO_MODEL
+            synthesize_mp3, request.text, request.rate, request.voice[7:], model_path
         )
     except Exception as exc:
         logger.exception("Local Silero failed: %s", type(exc).__name__)

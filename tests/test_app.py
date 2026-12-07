@@ -138,3 +138,17 @@ def test_silero_disabled_on_cloud(monkeypatch):
     monkeypatch.setattr("app.LOCAL_PIPER_ENABLED", False)
     assert client.get("/api/engines").json()["silero"] is False
     assert client.post("/api/silero", json={"text":"Привет", "voice":"silero:xenia"}).status_code == 404
+
+
+def test_silero_model_priority(monkeypatch, tmp_path):
+    from app import silero_model_path
+    monkeypatch.setattr("app.SILERO_DIR", tmp_path)
+    assert silero_model_path() is None
+    old = tmp_path / "v5_5_ru.pt"
+    old.write_bytes(b"old")
+    assert silero_model_path() == old
+    new = tmp_path / "v5_6_ru.pt"
+    new.write_bytes(b"")
+    assert silero_model_path() == old
+    new.write_bytes(b"new")
+    assert silero_model_path() == new
