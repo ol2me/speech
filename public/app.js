@@ -201,11 +201,15 @@ fetch('./api/engines',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+
  }
  restoreVoice();updateEngineLabels();
 }).catch(()=>{if(['127.0.0.1','localhost','[::1]'].includes(location.hostname))err('Не удалось загрузить локальные голоса. Проверь /api/engines и консоль сервера.');});
-const prefIds=['speech-style','sample-rate','paragraph-pause','auto-stress','auto-yo','bible-refs','dictionary','rate'];
-function savePreferences(){try{const prefs={voice:voice.value};for(const id of prefIds){const el=e(id);prefs[id]=el.type==='checkbox'?el.checked:el.value;}localStorage.setItem('speech.studio',JSON.stringify(prefs));}catch{}}
+const studioDefaults={"speech-style":"speech","sample-rate":"48000","paragraph-pause":"500","auto-stress":true,"auto-yo":true,"bible-refs":true,"dictionary":"Иегова=Иег+ова\nИсаия=Ис+аия\nАввакум=Аввак+ум\nСофония=Соф+ония\nМалахия=Малах+ия\nЕкклесиаст=Екклеси+аст\nАвраам=Авра+ам\nИсаак=Иса+ак\nИаков=И+аков\nИеремия=Иерем+ия","rate":"0"};
+const prefIds=Object.keys(studioDefaults);
+function savePreferences(){try{const prefs={voice:voice.value,profileVersion:2};for(const id of prefIds){const el=e(id);prefs[id]=el.type==='checkbox'?el.checked:el.value;}localStorage.setItem('speech.studio',JSON.stringify(prefs));}catch{}}
 let prefs={};try{prefs=JSON.parse(localStorage.getItem('speech.studio')||'{}')||{};}catch{}
+// One-time migration: replace the old empty/default profile, preserve custom dictionary and voice.
+if(prefs.profileVersion!==2){const custom=typeof prefs.dictionary==='string'?prefs.dictionary.trim():'';prefs={...prefs,...studioDefaults,dictionary:custom||studioDefaults.dictionary,profileVersion:2};try{localStorage.setItem('speech.studio',JSON.stringify(prefs));}catch{}}
 for(const id of prefIds){const el=e(id);if(Object.hasOwn(prefs,id)){if(el.type==='checkbox')el.checked=!!prefs[id];else el.value=prefs[id];}if(id!=='rate')el.addEventListener('change',()=>{if(active||downloading)stop();savePreferences();});}
-function restoreVoice(){if([...voice.options].some(o=>o.value===prefs.voice))voice.value=prefs.voice;}
+function restoreVoice(){if([...voice.options].some(o=>o.value===prefs.voice))voice.value=prefs.voice;else if([...voice.options].some(o=>o.value==='silero:xenia'))voice.value='silero:xenia';}
+e('reset-studio').addEventListener('click',()=>{if(active||downloading)stop();for(const [id,value] of Object.entries(studioDefaults)){const el=e(id);if(el.type==='checkbox')el.checked=value;else el.value=value;}rateLabel.textContent='Обычная';savePreferences();});
 restoreVoice();rateLabel.textContent=Number(rate.value)===0?'Обычная':(Number(rate.value)>0?'+':'')+rate.value+'%';
 function currentParagraph(){
  if(t.selectionStart!==t.selectionEnd)return t.value.slice(t.selectionStart,t.selectionEnd).trim();

@@ -10,11 +10,14 @@ if not exist ".venv\Scripts\python.exe" (
     exit /b 1
   )
 )
-".venv\Scripts\python.exe" -m pip install -r requirements-local.txt
+".venv\Scripts\python.exe" -c "import fastapi,uvicorn,edge_tts,piper_tts,imageio_ffmpeg" >nul 2>&1
 if errorlevel 1 (
-  echo Failed to install local dependencies.
-  pause
-  exit /b 1
+  ".venv\Scripts\python.exe" -m pip install -r requirements-local.txt
+  if errorlevel 1 (
+    echo Failed to install local dependencies.
+    pause
+    exit /b 1
+  )
 )
 if not exist "voices\ru_RU-irina-medium.onnx" (
   if not exist voices mkdir voices

@@ -25,18 +25,27 @@
 <div class="card-head"><h2>Голос</h2><span id="engine-label" class="service-label">Microsoft Edge TTS</span></div>
 <div class="settings"><div class="field"><label for="voice">Диктор</label><select id="voice"><option value="ru-RU-DmitryNeural">Дмитрий · RU</option><option value="ru-RU-SvetlanaNeural">Светлана · RU</option><option value="en-US-GuyNeural">Guy · EN</option><option value="en-US-JennyNeural">Jenny · EN</option></select></div><div class="field"><label for="rate">Скорость <span id="rate-label">Обычная</span></label><input id="rate" aria-label="Скорость речи" type="range" min="-30" max="30" value="0" step="10"></div></div>
 <details id="studio-settings" class="studio-settings" hidden><summary>Настройки студии Silero</summary>
-<div class="settings"><div class="field"><label for="speech-style">Режим речи</label><select id="speech-style"><option value="normal">Обычный</option><option value="speech">Публичное выступление</option><option value="ssml">SSML (один блок до 2500 знаков)</option></select></div><div class="field"><label for="sample-rate">Качество звука</label><select id="sample-rate"><option value="24000">24 кГц</option><option value="48000">48 кГц</option></select></div></div>
-<div class="field"><label for="paragraph-pause">Пауза между абзацами, мс</label><input id="paragraph-pause" type="number" min="0" max="2000" step="100" value="400"></div>
-<div class="studio-checks"><label><input id="auto-stress" type="checkbox" checked> Автоматические ударения</label><label><input id="auto-yo" type="checkbox" checked> Восстановление ё</label><label><input id="bible-refs" type="checkbox"> Раскрывать библейские ссылки и сокращения</label></div>
-<div class="field"><label for="dictionary">Словарь произношения (слово=замена, одна строка на правило)</label><textarea id="dictionary" rows="4" placeholder="Иегова=Иег+ова"></textarea></div>
+<div class="settings"><div class="field"><label for="speech-style">Режим речи</label><select id="speech-style"><option value="normal">Обычный</option><option value="speech" selected>Публичное выступление</option><option value="ssml">SSML (один блок до 2500 знаков)</option></select></div><div class="field"><label for="sample-rate">Качество звука</label><select id="sample-rate"><option value="24000">24 кГц</option><option value="48000" selected>48 кГц</option></select></div></div>
+<div class="field"><label for="paragraph-pause">Пауза между абзацами, мс</label><input id="paragraph-pause" type="number" min="0" max="2000" step="100" value="500"></div>
+<div class="studio-checks"><label><input id="auto-stress" type="checkbox" checked> Автоматические ударения</label><label><input id="auto-yo" type="checkbox" checked> Восстановление ё</label><label><input id="bible-refs" type="checkbox" checked> Раскрывать библейские ссылки и сокращения</label></div>
+<div class="field"><label for="dictionary">Словарь произношения (слово=замена, одна строка на правило)</label><textarea id="dictionary" rows="4" placeholder="Иегова=Иег+ова">Иегова=Иег+ова
+Исаия=Ис+аия
+Аввакум=Аввак+ум
+Софония=Соф+ония
+Малахия=Малах+ия
+Екклесиаст=Екклеси+аст
+Авраам=Авра+ам
+Исаак=Иса+ак
+Иаков=И+аков
+Иеремия=Иерем+ия</textarea></div>
 <p class="privacy">Ударение: + перед ударной гласной. В SSML доступны speak, p, s, break, prosody. Вопросы и восклицания обозначай знаками ? и !.</p>
 <div class="action-buttons"><button id="preview-paragraph" class="download" type="button">Прослушать абзац</button><button id="regenerate-paragraph" class="download" type="button">Пересоздать абзац</button></div>
-<p class="privacy">Поставь курсор в нужный абзац или выдели текст. Остальные готовые фрагменты сохраняются в кэше.</p>
+<button id="reset-studio" class="download" type="button">Восстановить рекомендуемые настройки</button><p class="privacy">Поставь курсор в нужный абзац или выдели текст. Остальные готовые фрагменты сохраняются в кэше.</p>
 </details><div class="action-buttons"><button id="play-button" class="primary" disabled><svg id="play-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg><span id="play-label">Слушать</span></button><button id="download-button" class="download" disabled aria-label="Скачать озвученный текст в MP3"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg><span>Скачать MP3</span></button></div>
 <div id="playback" hidden><div class="progress-track" id="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Прогресс"><div id="progress-fill"></div></div><div class="playback-footer"><span id="status" role="status">Подготовка…</span><button id="stop-button" class="stop">Остановить</button></div></div>
 </section>
 <p id="privacy-note" class="privacy">При нажатии «Слушать» или «Скачать MP3» текст отправляется через сервер в Microsoft для озвучивания. Требуется интернет.</p><p class="error" id="error" role="alert" hidden></p>
 </main>
-<footer>Speech 0.2.0 beta · Слушай с комфортом</footer>
+<footer>Speech 0.2.1 beta · Слушай с комфортом</footer>
 </div>
 </body></html>
