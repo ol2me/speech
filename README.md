@@ -28,7 +28,7 @@ A minimal Material 3 / Material You-inspired progressive web application for And
 
 1. Install Python 3.11+ with the Windows Python launcher (`py -3 --version`), and Git.
 2. Clone this repository or download the source to your Windows PC.
-3. Run **`start-local-windows.bat`** from the repository folder. On first launch, it creates `.venv`, installs `requirements-local.txt`, and downloads the Russian Piper **Irina** model into `voices/`.
+3. Run **`start-local-windows.bat`** from the repository folder. On first launch, it creates `.venv` and installs core dependencies. Install Piper Irina optionally in the model manager.
 4. Open **http://127.0.0.1:8000** on the Surface. Select **Piper · русский (офлайн)** in the voices list; the regular Microsoft voices are still available with internet.
 5. Download MP3 the usual way. Local Piper runs without sending text to Microsoft; unlike Edge, it needs no internet after initial installation.
 
@@ -90,7 +90,7 @@ The FastAPI static-file allowlist includes `audio-cache.js`. If a browser cannot
 Exports use the device's local date (YYYYMMDD) and the first two words of the prepared text, e.g. `20261207-Привет мир.mp3`. The local Windows server writes directly to `~/Downloads/Speech` and displays the actual full path; existing files are preserved with numeric suffixes. On Render the browser manages downloads, so the app displays the suggested filename and does not claim to know the actual filesystem path.
 
 ## Optional Silero Russian voices (Windows)
-Stop the local server, run `install-silero-windows.bat` once, then restart using `start-local-windows.bat`. This installs CPU PyTorch and the official Silero v5.5 Russian model separately. Five voices appear when the model exists. Synthesis stays local; speed uses FFmpeg atempo. Allow several GB free disk space. Personal evaluation only until model licensing is verified. Performance and quality on the Surface are not benchmarked. The cloud server does not load Silero.
+Stop the local server, run `install-silero-windows.bat` once, then restart using `start-local-windows.bat`. This installs CPU PyTorch and the Silero v5.6 Russian model separately. Five voices appear when the model exists. Synthesis stays local; speed uses FFmpeg atempo. Allow several GB free disk space. Personal evaluation only until model licensing is verified. Performance and quality on the Surface are not benchmarked. The cloud server does not load Silero.
 
 Silero v5.6 (`voices/v5_6_ru.pt`) is preferred when present; v5.5 remains supported. A manually downloaded complete official model does not need to be renamed or downloaded again. Cache keys distinguish model versions.
 
@@ -112,16 +112,19 @@ Local mode has a My recordings panel showing up to 100 recent MP3 files in the a
 Local panel reports model files, sizes, missing Python modules and available disk space. Explicit installation uses fixed official model URLs and package names, a single job at a time, temporary downloads, progress when Content-Length is known, and timeouts. Existing nonempty files are not overwritten. Silero archive structure is checked on new downloads, not a cryptographic signature. Restart local server after installing. No model installation on Render. Runtime compatibility requires actual synthesis testing.
 
 ## 0.2.5 beta — update checks
-Local About and updates panel shows the version and Git commit. Explicit check uses git ls-remote with existing authentication and no interactive login. It never downloads or executes new code. A different remote revision is not necessarily newer; use git pull --ff-only origin main after stopping the server. Dirty tracked files and unexpected remotes/branches block checks. ZIP installs need a new archive. Friends need their own authorized access to the private repository or a separately shared archive. No tokens in browser storage.
+Local About and updates panel shows the version and Git commit. Explicit check uses git ls-remote with existing authentication and no interactive login. It never downloads or executes new code. A different remote revision is not necessarily newer; use git pull --ff-only origin main after stopping the server. Dirty tracked files and unexpected remotes/branches block checks. ZIP installs need a new archive. Friends may download source or a separately shared archive from the public repository. No tokens in browser storage.
 
 ## 0.2.6 beta — experimental Kokoro-RU
 Install Python 3.12 separately (existing Speech environment is unchanged). Run `install-kokoro-windows.bat` or `bash install-kokoro-macos.sh`. Downloads two quantized ONNX checkpoints and three voice packs from zaakirio/kokoro-ru (OpenRAIL; review terms before redistribution). No remote Python source or pickle weights are executed by this installer. It tests all three voices before marking the installation ready. Restart Speech. The initial implementation uses stock eSpeak/Misaki Russian phonemization, not the upstream RUAccent frontend, so stress accuracy may be worse than Silero. Each request starts a separate worker to avoid incompatible dependencies and shared RAM; speed is not benchmarked. Silero studio settings do not apply to Kokoro yet. Internet is needed only for installation. If installation fails, continue using Silero; no existing environment is modified. See https://huggingface.co/zaakirio/kokoro-ru .
 
 ## 0.3.0 beta — shareable source distributions
-See INSTALL-RU.md. Windows and macOS launchers install only core dependencies, then open the browser after the server is healthy. Optional local voices are installed through the manager; existing virtual environments and models are retained. Kokoro is deferred and excluded from distribution installers (experimental code stays in Git). GitHub Actions builds two small ZIP artifacts; these are not standalone signed native installers. The private repository remains private. Download artifacts with authorized access and share ZIPs privately, subject to applicable licenses.
+See INSTALL-RU.md. Windows and macOS launchers install only core dependencies, then open the browser after the server is healthy. Optional local voices are installed through the manager; existing virtual environments and models are retained. Kokoro is deferred and excluded from distribution installers (experimental code stays in Git). GitHub Actions builds two small ZIP artifacts; these are not standalone signed native installers. The repository is public. Download artifacts with authorized access and share ZIPs privately, subject to applicable licenses.
 
 ## 0.3.1 beta — optional Kokoro
 Kokoro is visible in the model manager and can be installed explicitly in a separate environment. No automatic downloads. Distributions include the small installer scripts, not the models or environments. Python 3.12 required; install status is shown by stage, download details in console. Experimental inference is still unverified on real machines.
 
 ## 0.3.2 beta — Silero download mirror
 Explicit model installation supports Google Drive, official Silero server, automatic Drive-first fallback and local file picker. New v5.6 downloads must match the SHA-256 provided by the owner of a working local copy; this is not an independently published upstream checksum. gdown is installed only when Drive is used. Existing files are not overwritten. Drive availability and quota are not guaranteed. Model attribution: Silero Team (https://github.com/snakers4/silero-models); original model license applies. The mirror is supplied by the user.
+
+## Downloads
+See [GitHub Releases](https://github.com/ol2me/speech/releases) for beta distributions and checksums. Russian installation guide: [INSTALL-RU.md](INSTALL-RU.md). Releases contain scripts and source only, not voice weights or virtual environments.
