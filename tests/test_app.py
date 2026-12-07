@@ -100,3 +100,10 @@ def test_piper_route_disabled_without_model(monkeypatch):
     monkeypatch.setattr("app.LOCAL_PIPER_ENABLED", False)
     response = client.post("/api/piper", json={"text": "Привет", "voice": "piper:ru"})
     assert response.status_code == 404
+
+
+def test_audio_cache_script_is_served():
+    response = client.get("/audio-cache.js")
+    assert response.status_code == 200
+    assert "application/javascript" in response.headers["content-type"]
+    assert "SpeechAudioCache" in response.text

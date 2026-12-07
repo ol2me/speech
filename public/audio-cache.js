@@ -4,7 +4,7 @@ window.SpeechAudioCache = (() => {
   const DB = 'speech-audio-v1', STORE = 'clips', MAX_ENTRIES = 160;
   let openPromise;
   function open() {
-    if (!('indexedDB' in window) || !crypto?.subtle) return Promise.resolve(null);
+    if (!('indexedDB' in window) || !globalThis.crypto?.subtle) return Promise.resolve(null);
     if (!openPromise) openPromise = new Promise(resolve => {
       try {
         const request = indexedDB.open(DB, 1);
@@ -22,7 +22,8 @@ window.SpeechAudioCache = (() => {
   }
   async function key(text, voice, rate) {
     const raw = new TextEncoder().encode(JSON.stringify(['v1', text, voice, rate]));
-    const hash = await crypto.subtle.digest('SHA-256',raw);
+    if(!globalThis.crypto?.subtle)throw new Error('Web Crypto unavailable');
+    const hash = await globalThis.crypto.subtle.digest('SHA-256',raw);
     return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');
   }
   async function get(id) {

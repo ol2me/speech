@@ -79,3 +79,8 @@ node --check public/app.js
 - Audio is not stored by the server. Requires internet for synthesis.
 - On mobile, background playback and seamless transitions between long-text segments can be limited by the browser/OS. Generation of a segment can briefly interrupt playback.
 - Do not deploy as a large-scale public free TTS relay without rate limiting.
+
+
+## Fix: local MP3 caching script
+
+The FastAPI static-file allowlist includes `audio-cache.js`. If a browser cannot load the optional cache, speech synthesis and MP3 export still work without caching. Refresh the local application after updating the repository.

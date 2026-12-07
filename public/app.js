@@ -2,7 +2,7 @@
 (()=>{
 const e=id=>document.getElementById(id);
 const t=e('text-input'),f=e('file-input'),fileName=e('file-name'),count=e('text-count'),voice=e('voice'),rate=e('rate'),rateLabel=e('rate-label'),play=e('play-button'),download=e('download-button'),playLabel=e('play-label'),icon=e('play-icon'),panel=e('playback'),bar=e('progress-bar'),fill=e('progress-fill'),status=e('status'),stopButton=e('stop-button'),error=e('error'),connection=e('connection');
-const audio=new Audio(),cache=window.SpeechAudioCache;
+const audio=new Audio(),cache=window.SpeechAudioCache || null;
 let chunks=[],next=0,active=false,paused=false,running=false,token=0,controllers=new Set(),url=null,downloading=false;
 const icons={play:'<path d="M8 5.5v13l10-6.5z"/>',pause:'<path d="M7 5h4v14H7zm6 0h4v14h-4z"/>',wait:'<path d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-7-7z"/>'};
 function mode(v){playLabel.textContent={play:'Слушать',pause:'Пауза',resume:'Продолжить',wait:'Подготовка…'}[v];icon.innerHTML=icons[v==='pause'?'pause':v==='wait'?'wait':'play'];play.disabled=v==='wait';}
@@ -24,13 +24,26 @@ async function requestAudio(part,signal,opts){
   return blob;
 }
 async function synthesize(part,signal,opts){
-  const id=await cache.key(part,opts.voice,opts.rate);
+  // Audio caching is optional: unavailable IndexedDB, Web Crypto, a stale
+  // service worker or a failed cache script must never break speech output.
+  let id=null;
+  if(cache){
+    try{
+      id=await cache.key(part,opts.voice,opts.rate);
+      if(signal?.aborted)throw new DOMException('Aborted','AbortError');
+      const stored=await cache.get(id);
+      if(stored)return stored;
+    }catch(ex){
+      if(signal?.aborted)throw ex;
+      id=null;
+    }
+  }
   if(signal?.aborted)throw new DOMException('Aborted','AbortError');
-  const stored=await cache.get(id);
-  if(stored){if(signal?.aborted)throw new DOMException('Aborted','AbortError');return stored;}
   const blob=await requestAudio(part,signal,opts);
   if(signal?.aborted)throw new DOMException('Aborted','AbortError');
-  await cache.put(id,blob);
+  if(cache && id){
+    try{await cache.put(id,blob);}catch{/* Best-effort cache only. */}
+  }
   return blob;
 }
 function managedController(){const controller=new AbortController();controllers.add(controller);return controller;}
@@ -93,7 +106,7 @@ async function saveMp3(){
   const stem=(fileName.dataset.uploaded||'speech').replace(/\.(txt|md)$/i,'').replace(/[^a-zA-Z0-9а-яА-ЯёЁ_-]/g,'_').slice(0,70)||'speech';
   a.download=stem+'.mp3';document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(link),60000);
-  status.textContent='MP3 готов — файл сохранён';cache.trim();
+  status.textContent='MP3 готов — файл сохранён';if(cache)cache.trim().catch(()=>{});
  }catch(ex){
   if(id===token&&ex.name!=='AbortError'){
    const message=ex instanceof Error?ex.message:'Ошибка создания MP3.';
