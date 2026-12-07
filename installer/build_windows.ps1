@@ -36,5 +36,10 @@ if ($LASTEXITCODE) { throw "App import failed" }
 Pop-Location
 $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
 if (!(Test-Path $iscc)) { throw "Inno Setup compiler missing" }
+$sourceFromIss = Join-Path (Join-Path $root "installer") "..\installer-stage"
+if ((Resolve-Path $sourceFromIss).Path -ne (Resolve-Path $stage).Path) { throw "Installer source path mismatch" }
+foreach ($required in @("runtime\python.exe","runtime\pythonw.exe","installer\windows_launcher.py","public\speech.ico","VERSION")) {
+    if (!(Test-Path (Join-Path $stage $required) -PathType Leaf)) { throw "Missing installer file: $required" }
+}
 & $iscc "/DAppVersion=$version" "/O$root\installer-dist" "$root\installer\Speech.iss"
 if ($LASTEXITCODE) { throw "Installer compilation failed" }
