@@ -131,3 +131,6 @@ See [GitHub Releases](https://github.com/ol2me/speech/releases) for beta distrib
 
 ## 0.3.3 beta — maintenance
 The storage panel reports cached audio size and permits clearing clips without deleting saved MP3s. Export/import validated browser preferences as JSON, including dictionary, theme and model source (not the local export directory). Diagnostic JSON includes platform, Python, model inventory and free space, never document text, paths or logs. No automatic model deletion. Package releases remain separate from Git updates.
+
+## Release workflow
+The root VERSION file defines the package and GitHub release version. Run the **Publish Speech beta (current VERSION)** workflow on main to test, package, verify SHA-256 and publish the current prerelease. Existing releases are not overwritten. Update RELEASE.md and interface/installation documentation when changing versions.

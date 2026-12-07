@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.3.3 beta"
+VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip().replace("-", " ")
 ALLOWED_REMOTES = {
     "https://github.com/ol2me/speech.git", "https://github.com/ol2me/speech",
     "git@github.com:ol2me/speech.git", "git@github.com:ol2me/speech",
