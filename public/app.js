@@ -14,7 +14,7 @@ function stop(){token++;for(const controller of controllers)controller.abort();c
 function markdown(source){return source.replace(/^---\s*\n[\s\S]*?\n---\s*\n/,'').replace(/```[\s\S]*?```/g,' ').replace(/!\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/^\s{0,3}#{1,6}\s+/gm,'').replace(/^\s*>\s?/gm,'').replace(/^\s*[-*+]\s+/gm,'').replace(/\*\*|__|~/g,'').replace(/`([^`]+)`/g,'$1');}
 function split(text){let rest=text.replace(/\r\n?/g,'\n').trim();const result=[];while(rest.length){if(rest.length<=2000){result.push(rest);break;}const c=rest.slice(0,2001);let cut=-1;for(const match of c.matchAll(/[.!?…][\s\n]+|\n\s*\n|[;:,]\s+|\s+/g)){const pos=match.index+match[0].length;if(pos>2000)break;if(pos>1000)cut=pos;}if(cut<1)cut=2000;result.push(rest.slice(0,cut).trim());rest=rest.slice(cut).trimStart();}return result.filter(Boolean);}
 function selectedVoice(){return voice.value;}
-function snapshot(){const v=selectedVoice(),provider=v.startsWith('silero:')?'silero':v.startsWith('piper:')?'piper':'edge';return {voice:v,rate:Number(rate.value),provider,style:e('speech-style').value,sample_rate:Number(e('sample-rate').value),pause_ms:Math.max(0,Math.min(2000,Number(e('paragraph-pause').value)||0)),auto_stress:e('auto-stress').checked,auto_yo:e('auto-yo').checked,bible:e('bible-refs').checked,dictionary:e('dictionary').value};}
+function snapshot(){const v=selectedVoice(),provider=v.startsWith('silero:')?'silero':v.startsWith('piper:')?'piper':v.startsWith('kokoro:')?'kokoro':'edge';return {voice:v,rate:Number(rate.value),provider,style:e('speech-style').value,sample_rate:Number(e('sample-rate').value),pause_ms:Math.max(0,Math.min(2000,Number(e('paragraph-pause').value)||0)),auto_stress:e('auto-stress').checked,auto_yo:e('auto-yo').checked,bible:e('bible-refs').checked,dictionary:e('dictionary').value};}
 function prepareSpeech(text,opts){
  if(opts.provider!=='silero'||opts.style==='ssml')return text;
  if(!window.SpeechText)throw Error('Модуль обработки текста не загружен. Обнови страницу.');
@@ -170,7 +170,7 @@ function updateEngineLabels(){
  const provider=snapshot().provider;
  const local=provider!=='edge';
  e('studio-settings').hidden=provider!=='silero';
- e('engine-label').textContent=provider==='silero'?'Silero TTS '+sileroVersion.replace('v','').replace('_ru','').replace('_','.'):provider==='piper'?'Piper TTS':'Microsoft Edge TTS';
+ e('engine-label').textContent=provider==='silero'?'Silero TTS '+sileroVersion.replace('v','').replace('_ru','').replace('_','.'):provider==='piper'?'Piper TTS':provider==='kokoro'?'Kokoro-RU (эксперимент)':'Microsoft Edge TTS';
  e('privacy-note').textContent=local?'Текст обрабатывается на твоём компьютере. Интернет для озвучивания не требуется.':'При нажатии «Слушать» или «Скачать MP3» текст отправляется через сервер в Microsoft для озвучивания. Требуется интернет.';
  connection.textContent=local?'Локальная озвучка':navigator.onLine?'Онлайн-озвучивание':'Нет интернета';
 }
@@ -192,6 +192,12 @@ fetch('./api/engines',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+
    const opt=document.createElement('option');opt.value='silero:'+id;opt.textContent='Silero · '+label+' (офлайн)';voice.appendChild(opt);
   }
  }
+ if(config?.kokoro){
+  for(const [id,label] of [['sveta','Света'],['masha','Маша'],['dima','Дима']]){
+   const opt=document.createElement('option');opt.value='kokoro:'+id;opt.textContent='Kokoro · '+label+' (офлайн)';voice.appendChild(opt);
+  }
+ }
+ e('kokoro-status').textContent=config?.kokoro?'Установлен и прошёл начальную проверку':'Не установлен. Используй отдельный установщик.';
  restoreVoice();updateEngineLabels();
 }).catch(()=>{if(['127.0.0.1','localhost','[::1]'].includes(location.hostname))err('Не удалось загрузить локальные голоса. Проверь /api/engines и консоль сервера.');});
 const studioDefaults={"speech-style":"speech","sample-rate":"48000","paragraph-pause":"500","auto-stress":true,"auto-yo":true,"bible-refs":true,"dictionary":"Иегова=Иег+ова\nИсаия=Ис+аия\nАввакум=Аввак+ум\nСофония=Соф+ония\nМалахия=Малах+ия\nЕкклесиаст=Екклеси+аст\nАвраам=Авра+ам\nИсаак=Иса+ак\nИаков=И+аков\nИеремия=Иерем+ия","rate":"0"};

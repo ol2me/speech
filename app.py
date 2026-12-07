@@ -12,6 +12,7 @@ import edge_tts
 import local_library
 import local_models
 import local_updates
+import local_kokoro
 from fastapi import FastAPI, HTTPException, Request as HttpRequest
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
@@ -196,7 +197,7 @@ async def update_check(request: HttpRequest):
 @app.get("/api/engines")
 async def engines():
     """Advertise Piper only when the local runtime and model are configured."""
-    return {"edge": True, "piper": LOCAL_PIPER_ENABLED and PIPER_MODEL.is_file(), "local_save": LOCAL_PIPER_ENABLED, "silero": LOCAL_PIPER_ENABLED and silero_model_path() is not None, "silero_version": silero_model_path().stem if LOCAL_PIPER_ENABLED and silero_model_path() else None}
+    return {"edge": True, "piper": LOCAL_PIPER_ENABLED and PIPER_MODEL.is_file(), "local_save": LOCAL_PIPER_ENABLED, "silero": LOCAL_PIPER_ENABLED and silero_model_path() is not None, "silero_version": silero_model_path().stem if LOCAL_PIPER_ENABLED and silero_model_path() else None, "kokoro": LOCAL_PIPER_ENABLED and local_kokoro.ready()}
 
 
 @app.post("/api/piper")
@@ -242,6 +243,20 @@ async def silero_speech(request: Request):
     except Exception as exc:
         logger.exception("Local Silero failed: %s", type(exc).__name__)
         raise HTTPException(502, "Ошибка Silero. Проверь консоль локального сервера.") from exc
+    return Response(content=result, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/kokoro")
+async def kokoro_speech(request: Request):
+    if not LOCAL_PIPER_ENABLED or not local_kokoro.ready():
+        raise HTTPException(404, "Локальный Kokoro не установлен.")
+    if request.voice not in {"kokoro:sveta", "kokoro:masha", "kokoro:dima"} or not request.text.strip():
+        raise HTTPException(422, "Invalid Kokoro voice or text")
+    try:
+        result = await asyncio.to_thread(local_kokoro.synthesize_mp3, request.text, request.rate, request.voice[7:])
+    except Exception as exc:
+        logger.warning("Kokoro failed: %s", type(exc).__name__)
+        raise HTTPException(502, "Ошибка Kokoro. Проверь установку и попробуй короткий русский текст.") from exc
     return Response(content=result, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
