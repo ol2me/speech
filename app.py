@@ -6,6 +6,7 @@ import logging
 import os
 import re
 from pathlib import Path
+from typing import Literal
 
 import edge_tts
 from fastapi import FastAPI, HTTPException, Request as HttpRequest
@@ -37,6 +38,11 @@ class Request(BaseModel):
     text: str = Field(min_length=1, max_length=2500)
     voice: str = "ru-RU-DmitryNeural"
     rate: int = Field(default=0, ge=-40, le=40)
+    sample_rate: Literal[24000, 48000] = 24000
+    pause_ms: int = Field(default=0, ge=0, le=2000)
+    ssml: bool = False
+    auto_stress: bool = True
+    auto_yo: bool = True
 
 
 async def fetch_audio(request: Request) -> bytes:
@@ -149,8 +155,11 @@ async def silero_speech(request: Request):
     try:
         from local_silero import synthesize_mp3
         result = await asyncio.to_thread(
-            synthesize_mp3, request.text, request.rate, request.voice[7:], model_path
+            synthesize_mp3, request.text, request.rate, request.voice[7:], model_path,
+            request.sample_rate, request.pause_ms, request.ssml, request.auto_stress, request.auto_yo
         )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     except Exception as exc:
         logger.exception("Local Silero failed: %s", type(exc).__name__)
         raise HTTPException(502, "Ошибка Silero. Проверь консоль локального сервера.") from exc

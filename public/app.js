@@ -14,10 +14,35 @@ function stop(){token++;for(const controller of controllers)controller.abort();c
 function markdown(source){return source.replace(/^---\s*\n[\s\S]*?\n---\s*\n/,'').replace(/```[\s\S]*?```/g,' ').replace(/!\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/^\s{0,3}#{1,6}\s+/gm,'').replace(/^\s*>\s?/gm,'').replace(/^\s*[-*+]\s+/gm,'').replace(/\*\*|__|~/g,'').replace(/`([^`]+)`/g,'$1');}
 function split(text){let rest=text.replace(/\r\n?/g,'\n').trim();const result=[];while(rest.length){if(rest.length<=2000){result.push(rest);break;}const c=rest.slice(0,2001);let cut=-1;for(const match of c.matchAll(/[.!?…][\s\n]+|\n\s*\n|[;:,]\s+|\s+/g)){const pos=match.index+match[0].length;if(pos>2000)break;if(pos>1000)cut=pos;}if(cut<1)cut=2000;result.push(rest.slice(0,cut).trim());rest=rest.slice(cut).trimStart();}return result.filter(Boolean);}
 function selectedVoice(){return voice.value;}
-function snapshot(){const v=selectedVoice();return {voice:v,rate:Number(rate.value),provider:v.startsWith('silero:')?'silero':v.startsWith('piper:')?'piper':'edge'};}
+function snapshot(){const v=selectedVoice(),provider=v.startsWith('silero:')?'silero':v.startsWith('piper:')?'piper':'edge';return {voice:v,rate:Number(rate.value),provider,style:e('speech-style').value,sample_rate:Number(e('sample-rate').value),pause_ms:Math.max(0,Math.min(2000,Number(e('paragraph-pause').value)||0)),auto_stress:e('auto-stress').checked,auto_yo:e('auto-yo').checked,bible:e('bible-refs').checked,dictionary:e('dictionary').value};}
+function prepareSpeech(text,opts){
+ if(opts.provider!=='silero'||opts.style==='ssml')return text;
+ let out=text;
+ if(opts.bible){
+  const books={'Ис':'Исаия','Матф':'Матфея','Мф':'Матфея','Пс':'Псалом','Прит':'Притчи','Евр':'Евреям','Луки':'Луки','Лк':'Луки','Ин':'Иоанна','Иоан':'Иоанна','Соф':'Софония','Рим':'Римлянам','Деян':'Деяния','Отк':'Откровение'};
+  out=out.replace(/(?<![\p{L}\p{N}])(Ис|Матф|Мф|Пс|Прит|Евр|Луки|Лк|Ин|Иоан|Соф|Рим|Деян|Отк)\.?\s+(\d+):(\d+)(?:\s*[-–]\s*(\d+))?/gu,(_,book,ch,verse,end)=>books[book]+', глава '+ch+', '+(end?'стихи '+verse+' — '+end:'стих '+verse));
+  out=out.replace(/т\.\s*д\./gu,'так далее').replace(/т\.\s*е\./gu,'то есть').replace(/т\.\s*п\./gu,'тому подобное');
+ }
+ for(const line of opts.dictionary.split('\n')){
+  const pos=line.indexOf('=');if(pos<1)continue;
+  const word=line.slice(0,pos).trim(),replacement=line.slice(pos+1).trim();if(!word||!replacement)continue;
+  const escaped=word.replace(/[.*+?^${}()|[\]\\]/g,'\\function snapshot(){const v=selectedVoice();return {voice:v,rate:Number(rate.value),provider:v.startsWith('silero:')?'silero':v.startsWith('piper:')?'piper':'edge'};}');
+  out=out.replace(new RegExp('(?<![\\p{L}\\p{N}])'+escaped+'(?![\\p{L}\\p{N}])','giu'),()=>replacement);
+ }
+ return out;
+}
+function studioParts(text,opts){
+ if(opts.provider!=='silero')return split(text);
+ if(opts.style==='ssml'){if(text.length>2500)throw Error('SSML: максимум 2500 символов за блок.');return [text];}
+ const paragraphs=text.split(/\n\s*\n/).filter(p=>p.trim());
+ return paragraphs.flatMap(p=>split(p).map((part,i,a)=>({text:prepareSpeech(part,opts),pause: i===a.length-1 && opts.style==='speech'?opts.pause_ms:0})));
+}
+function partText(part){return typeof part==='string'?part:part.text;}
+
 async function requestAudio(part,signal,opts){
   const endpoint=opts.provider==='edge'?'./api/tts':'./api/'+opts.provider;
-  const body={text:part,voice:opts.voice,rate:opts.rate};
+  const body={text:partText(part),voice:opts.voice,rate:opts.rate};
+  if(opts.provider==='silero')Object.assign(body,{sample_rate:opts.sample_rate,pause_ms:part.pause||0,ssml:opts.style==='ssml',auto_stress:opts.auto_stress,auto_yo:opts.auto_yo});
   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});
   if(!response.ok){let detail='Сервис озвучивания недоступен (HTTP '+response.status+').';try{const json=await response.json();if(typeof json.detail==='string')detail=json.detail;}catch{}throw Error(detail);}
   const blob=await response.blob();if(!blob.size)throw Error('Сервис не вернул аудио.');
@@ -29,10 +54,10 @@ async function synthesize(part,signal,opts){
   let id=null;
   if(cache){
     try{
-      id=await cache.key(part,opts.provider==='silero'?opts.voice+':'+sileroVersion:opts.voice,opts.rate);
+      id=await cache.key(JSON.stringify(part),opts.provider==='silero'?opts.voice+':'+sileroVersion+':studio-v1:'+JSON.stringify([opts.sample_rate,opts.style,opts.auto_stress,opts.auto_yo]):opts.voice,opts.rate);
       if(signal?.aborted)throw new DOMException('Aborted','AbortError');
       const stored=await cache.get(id);
-      if(stored)return stored;
+      if(stored&&!opts.force)return stored;
     }catch(ex){
       if(signal?.aborted)throw ex;
       id=null;
@@ -79,8 +104,8 @@ function exportFilename(text, date=new Date()){
 async function saveMp3(){
  const raw=t.value.trim();if(!raw)return;if(raw.length>200000){err('Максимальный размер текста — 200 000 символов.');return;}
  stop();err('');const prepared=fileName.dataset.uploaded?.toLowerCase().endsWith('.md')?markdown(raw):raw;
- const parts=split(prepared);if(!parts.length){err('В документе нет текста для озвучивания.');return;}
- const id=token,opts=snapshot(),output=new Array(parts.length);
+ const opts=snapshot();let parts;try{parts=studioParts(prepared,opts);}catch(ex){err(ex.message);return;}if(!parts.length){err('В документе нет текста для озвучивания.');return;}
+ const id=token,output=new Array(parts.length),started=performance.now();
  downloading=true;counter();panel.hidden=false;progress(0);
  let cursor=0,completed=0,failed=null;
  async function worker(){
@@ -92,7 +117,7 @@ async function saveMp3(){
     const blob=await synthesize(parts[index],controller.signal,opts);
     if(id!==token)return;
     output[index]=blob;completed++;
-    status.textContent='Готово '+completed+' из '+parts.length+' фрагментов';
+    const remaining=Math.ceil((performance.now()-started)/1000/completed*(parts.length-completed));status.textContent='Готово '+completed+' из '+parts.length+' • примерно '+remaining+' сек. осталось';
     progress(completed/parts.length);
    }catch(ex){
     if(id===token&&!failed){failed=ex;for(const c of controllers){if(c!==controller)c.abort();}}
@@ -117,7 +142,7 @@ async function saveMp3(){
     if(!response.ok)throw Error('Не удалось сохранить MP3 на компьютер (HTTP '+response.status+').');
     const saved=await response.json();
     if(id!==token)return;
-    status.textContent='Файл сохранён: '+saved.filename+' • Полный путь: '+saved.path;
+    status.textContent='Файл сохранён: '+saved.filename+' • '+(combined.size/1048576).toFixed(1)+' МБ • Полный путь: '+saved.path;
    }finally{release(controller);}
   }else{
    const link=URL.createObjectURL(combined);
@@ -137,7 +162,7 @@ async function saveMp3(){
 function start(){
  const text=t.value.trim();if(!text)return;if(text.length>200000){err('Максимальный размер текста — 200 000 символов.');return;}
  err('');stop();const prepared=fileName.dataset.uploaded?.toLowerCase().endsWith('.md')?markdown(text):text;
- chunks=split(prepared);if(!chunks.length){err('В документе нет текста для чтения.');return;}
+ try{chunks=studioParts(prepared,snapshot());}catch(ex){err(ex.message);return;}if(!chunks.length){err('В документе нет текста для чтения.');return;}
  active=true;panel.hidden=false;progress(0);nextChunk(token,snapshot());
 }
 download.addEventListener('click',()=>{if(!downloading)saveMp3();});
@@ -152,12 +177,13 @@ t.addEventListener('input',()=>{if(active||downloading)stop();counter();});
 function updateEngineLabels(){
  const provider=snapshot().provider;
  const local=provider!=='edge';
+ e('studio-settings').hidden=provider!=='silero';
  e('engine-label').textContent=provider==='silero'?'Silero TTS '+sileroVersion.replace('v','').replace('_ru','').replace('_','.'):provider==='piper'?'Piper TTS':'Microsoft Edge TTS';
  e('privacy-note').textContent=local?'Текст обрабатывается на твоём компьютере. Интернет для озвучивания не требуется.':'При нажатии «Слушать» или «Скачать MP3» текст отправляется через сервер в Microsoft для озвучивания. Требуется интернет.';
  connection.textContent=local?'Локальная озвучка':navigator.onLine?'Онлайн-озвучивание':'Нет интернета';
 }
-voice.addEventListener('change',()=>{if(active||downloading)stop();updateEngineLabels();});
-rate.addEventListener('input',()=>{const n=Number(rate.value);rateLabel.textContent=n===0?'Обычная':(n>0?'+':'')+n+'%';if(active||downloading)stop();});
+voice.addEventListener('change',()=>{if(active||downloading)stop();updateEngineLabels();savePreferences();});
+rate.addEventListener('input',()=>{const n=Number(rate.value);rateLabel.textContent=n===0?'Обычная':(n>0?'+':'')+n+'%';if(active||downloading)stop();savePreferences();});
 f.addEventListener('change',async()=>{const file=f.files?.[0];if(!file)return;if(!/\.(txt|md)$/i.test(file.name)){err('Поддерживаются только файлы TXT и MD.');f.value='';return;}if(file.size>1048576){err('Файл слишком большой (максимум 1 МБ).');f.value='';return;}try{stop();t.value=await file.text();fileName.textContent=file.name;fileName.dataset.uploaded=file.name;counter();err('');}catch{err('Не удалось открыть файл.');}finally{f.value='';}});
 window.addEventListener('online',updateEngineLabels);
 window.addEventListener('offline',updateEngineLabels);
@@ -173,8 +199,27 @@ fetch('./api/engines',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(confi
    const opt=document.createElement('option');opt.value='silero:'+id;opt.textContent='Silero · '+label+' (офлайн)';voice.appendChild(opt);
   }
  }
- updateEngineLabels();
+ restoreVoice();updateEngineLabels();
 }).catch(()=>{});
+const prefIds=['speech-style','sample-rate','paragraph-pause','auto-stress','auto-yo','bible-refs','dictionary','rate'];
+function savePreferences(){try{const prefs={voice:voice.value};for(const id of prefIds){const el=e(id);prefs[id]=el.type==='checkbox'?el.checked:el.value;}localStorage.setItem('speech.studio',JSON.stringify(prefs));}catch{}}
+let prefs={};try{prefs=JSON.parse(localStorage.getItem('speech.studio')||'{}')||{};}catch{}
+for(const id of prefIds){const el=e(id);if(Object.hasOwn(prefs,id)){if(el.type==='checkbox')el.checked=!!prefs[id];else el.value=prefs[id];}if(id!=='rate')el.addEventListener('change',()=>{if(active||downloading)stop();savePreferences();});}
+function restoreVoice(){if([...voice.options].some(o=>o.value===prefs.voice))voice.value=prefs.voice;}
+restoreVoice();rateLabel.textContent=Number(rate.value)===0?'Обычная':(Number(rate.value)>0?'+':'')+rate.value+'%';
+function currentParagraph(){
+ if(t.selectionStart!==t.selectionEnd)return t.value.slice(t.selectionStart,t.selectionEnd).trim();
+ const left=t.value.slice(0,t.selectionStart),right=t.value.slice(t.selectionStart);
+ return ((left.split(/\n\s*\n/).at(-1)||'')+(right.split(/\n\s*\n/)[0]||'')).trim();
+}
+function preview(force){
+ if(snapshot().provider!=='silero')return;
+ const text=currentParagraph();if(!text){err('Выбери абзац.');return;}
+ stop();err('');const opts={...snapshot(),force};try{chunks=studioParts(text,opts);}catch(ex){err(ex.message);return;}
+ if(!chunks.length)return;active=true;panel.hidden=false;nextChunk(token,opts);
+}
+e('preview-paragraph').addEventListener('click',()=>preview(false));
+e('regenerate-paragraph').addEventListener('click',()=>preview(true));
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
 counter();
 })();
