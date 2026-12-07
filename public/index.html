@@ -24,10 +24,10 @@
 <section class="card controls" aria-label="Параметры голоса">
 <div class="card-head"><h2>Голос</h2><span class="service-label">Microsoft Edge TTS</span></div>
 <div class="settings"><div class="field"><label for="voice">Диктор</label><select id="voice"><option value="ru-RU-DmitryNeural">Дмитрий · RU</option><option value="ru-RU-SvetlanaNeural">Светлана · RU</option><option value="en-US-GuyNeural">Guy · EN</option><option value="en-US-JennyNeural">Jenny · EN</option></select></div><div class="field"><label for="rate">Скорость <span id="rate-label">Обычная</span></label><input id="rate" aria-label="Скорость речи" type="range" min="-30" max="30" value="0" step="10"></div></div>
-<button id="play-button" class="primary" disabled><svg id="play-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg><span id="play-label">Слушать</span></button>
+<div class="action-buttons"><button id="play-button" class="primary" disabled><svg id="play-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg><span id="play-label">Слушать</span></button><button id="download-button" class="download" disabled aria-label="Скачать озвученный текст в MP3"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg><span>Скачать MP3</span></button></div>
 <div id="playback" hidden><div class="progress-track" id="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Прогресс"><div id="progress-fill"></div></div><div class="playback-footer"><span id="status" role="status">Подготовка…</span><button id="stop-button" class="stop">Остановить</button></div></div>
 </section>
-<p class="privacy">При нажатии «Слушать» текст отправляется через сервер в Microsoft для озвучивания. Требуется интернет.</p><p class="error" id="error" role="alert" hidden></p>
+<p class="privacy">При нажатии «Слушать» или «Скачать MP3» текст отправляется через сервер в Microsoft для озвучивания. Требуется интернет.</p><p class="error" id="error" role="alert" hidden></p>
 </main>
 <footer>Speech · Слушай с комфортом</footer>
 </div>

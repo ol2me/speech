@@ -6,7 +6,7 @@ A minimal Material 3 / Material You-inspired progressive web application for And
 
 - Paste text or upload TXT / Markdown files (up to 1 MB).
 - Russian voices Dmitry / Svetlana; English voices Guy / Jenny.
-- Speed, playback, pause/resume, stop and progress.
+- Speed, playback, pause/resume, stop and progress.\n- Download the synthesized text as a single MP3 file (long documents are synthesized in segments; slight pauses may occur at boundaries).
 - Long texts are split into small segments (up to 200,000 characters total).
 - Responsive light/dark UI; installable PWA.
 - No server-side text/audio storage.
