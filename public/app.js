@@ -182,7 +182,7 @@ window.addEventListener('offline',updateEngineLabels);
 updateEngineLabels();
 fetch('./api/engines',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(config=>{
  localSave=config?.local_save===true && ['127.0.0.1','localhost','[::1]'].includes(location.hostname);
- if(localSave){e('library-panel').hidden=false;refreshLibrary();}
+ if(localSave){e('library-panel').hidden=false;refreshLibrary();e('models-panel').hidden=false;refreshModels();}
  if(config?.piper){
   const opt=document.createElement('option');opt.value='piper:ru';opt.textContent='Piper · русский (офлайн)';voice.appendChild(opt);
  }
@@ -258,6 +258,32 @@ e('library-choose').addEventListener('click',()=>libraryAction('/choose'));
 e('library-open').addEventListener('click',()=>libraryAction('/open'));
 e('library-reset').addEventListener('click',()=>libraryAction('/reset'));
 e('library-refresh').addEventListener('click',refreshLibrary);
+let modelTimer;
+async function modelRequest(path='',method='GET'){
+ const response=await fetch('./api/models'+path,{method,headers:{'X-Speech-Local-Save':'1'},cache:'no-store'});
+ if(!response.ok)throw Error('Ошибка менеджера моделей (HTTP '+response.status+').');
+ return response.json();
+}
+async function refreshModels(){
+ clearTimeout(modelTimer);
+ try{
+  const data=await modelRequest(),list=e('model-items');list.replaceChildren();
+  const running=data.job.state==='running';
+  for(const item of data.models){
+   const row=document.createElement('div');row.className='library-item';
+   const title=document.createElement('strong');title.textContent=item.id==='silero'?'Silero TTS':'Piper TTS';
+   const detail=document.createElement('span');detail.textContent=(item.ready?'Установлен':item.model_present?'Нужны зависимости':'Модель не установлена')+' · '+(item.bytes/1048576).toFixed(1)+' МБ · '+item.filename+(item.missing.length?' · Нет: '+item.missing.join(', '):'');
+   row.append(title,detail);
+   if(!item.ready){const button=document.createElement('button');button.type='button';button.className='download';button.textContent='Установить';button.disabled=running;button.addEventListener('click',async()=>{if(!confirm('Установить модель и необходимые Python-пакеты из официальных источников? Потребуется интернет и свободное место.'))return;button.disabled=true;try{await modelRequest('/'+item.id+'/install','POST');refreshModels();}catch(ex){e('model-message').textContent=ex.message;button.disabled=false;}});row.append(button);}
+   list.append(row);
+  }
+  e('model-space').textContent='Свободно на диске: '+(data.free_bytes/1073741824).toFixed(1)+' ГБ';
+  const job=data.job;e('model-message').textContent=job.state==='idle'?'':job.state==='done'?'Установка завершена. Перезапусти Speech для обновления списка голосов.':job.message;
+  const p=e('model-progress');p.hidden=!running;if(job.total){p.max=job.total;p.value=job.received;}else p.removeAttribute('value');
+  if(running)modelTimer=setTimeout(refreshModels,1500);
+ }catch(ex){e('model-message').textContent=ex.message;}
+}
+e('models-refresh').addEventListener('click',refreshModels);
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
 counter();
 })();

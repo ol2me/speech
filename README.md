@@ -107,3 +107,6 @@ Reference vocabulary covers 66 Bible books, including common Russian abbreviatio
 
 ## 0.2.3 beta — local audio library
 Local mode has a My recordings panel showing up to 100 recent MP3 files in the active export folder, including existing files. Choose folder opens a native Tk directory picker (Tkinter is needed); Open folder invokes Explorer/Finder. Preferences live in ~/.speech/library.json, outside Git. Reset restores ~/Downloads/Speech. Changing folders does not move or delete files. These endpoints require loopback and a same-origin custom header and are disabled on Render. No cloud history is stored.
+
+## 0.2.4 beta — local model manager
+Local panel reports model files, sizes, missing Python modules and available disk space. Explicit installation uses fixed official model URLs and package names, a single job at a time, temporary downloads, progress when Content-Length is known, and timeouts. Existing nonempty files are not overwritten. Silero archive structure is checked on new downloads, not a cryptographic signature. Restart local server after installing. No model installation on Render. Runtime compatibility requires actual synthesis testing.

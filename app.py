@@ -10,6 +10,7 @@ from typing import Literal
 
 import edge_tts
 import local_library
+import local_models
 from fastapi import FastAPI, HTTPException, Request as HttpRequest
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
@@ -161,6 +162,22 @@ async def save_local(request: HttpRequest):
     except OSError as exc:
         raise HTTPException(500, "Не удалось сохранить MP3 в локальную папку.") from exc
     return {"filename": path.name, "path": str(path)}
+
+
+@app.get("/api/models")
+async def model_inventory(request: HttpRequest):
+    require_local(request)
+    return await asyncio.to_thread(local_models.inventory, SILERO_DIR)
+
+
+@app.post("/api/models/{engine}/install")
+async def model_install(engine: str, request: HttpRequest):
+    require_local(request)
+    if engine not in local_models.MODELS:
+        raise HTTPException(404, "Unknown model")
+    if not local_models.start(engine, SILERO_DIR):
+        raise HTTPException(409, "Установка уже выполняется.")
+    return {"status": "started"}
 
 
 @app.get("/api/engines")
