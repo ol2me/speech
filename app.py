@@ -220,7 +220,7 @@ async def service_worker():
 @app.get("/{path:path}")
 async def static_files(path: str):
     allowed = {
-        "", "index.html", "app.js", "theme.js", "audio-cache.js", "styles.css", "manifest.webmanifest",
+        "", "index.html", "app.js", "theme.js", "audio-cache.js", "text-engine.js", "styles.css", "manifest.webmanifest",
         "icon.svg", "icon-192.png", "icon-512.png",
     }
     if path not in allowed:

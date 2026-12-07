@@ -17,25 +17,16 @@ function selectedVoice(){return voice.value;}
 function snapshot(){const v=selectedVoice(),provider=v.startsWith('silero:')?'silero':v.startsWith('piper:')?'piper':'edge';return {voice:v,rate:Number(rate.value),provider,style:e('speech-style').value,sample_rate:Number(e('sample-rate').value),pause_ms:Math.max(0,Math.min(2000,Number(e('paragraph-pause').value)||0)),auto_stress:e('auto-stress').checked,auto_yo:e('auto-yo').checked,bible:e('bible-refs').checked,dictionary:e('dictionary').value};}
 function prepareSpeech(text,opts){
  if(opts.provider!=='silero'||opts.style==='ssml')return text;
- let out=text;
- if(opts.bible){
-  const books={'Ис':'Исаия','Матф':'Матфея','Мф':'Матфея','Пс':'Псалом','Прит':'Притчи','Евр':'Евреям','Луки':'Луки','Лк':'Луки','Ин':'Иоанна','Иоан':'Иоанна','Соф':'Софония','Рим':'Римлянам','Деян':'Деяния','Отк':'Откровение'};
-  out=out.replace(/(?<![\p{L}\p{N}])(Ис|Матф|Мф|Пс|Прит|Евр|Луки|Лк|Ин|Иоан|Соф|Рим|Деян|Отк)\.?\s+(\d+):(\d+)(?:\s*[-–]\s*(\d+))?/gu,(_,book,ch,verse,end)=>books[book]+', глава '+ch+', '+(end?'стихи '+verse+' — '+end:'стих '+verse));
-  out=out.replace(/т\.\s*д\./gu,'так далее').replace(/т\.\s*е\./gu,'то есть').replace(/т\.\s*п\./gu,'тому подобное');
- }
- for(const line of opts.dictionary.split('\n')){
-  const pos=line.indexOf('=');if(pos<1)continue;
-  const word=line.slice(0,pos).trim(),replacement=line.slice(pos+1).trim();if(!word||!replacement)continue;
-  const escaped=word.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g, ch=>'\\'+ch);
-  out=out.replace(new RegExp('(?<![\\p{L}\\p{N}])'+escaped+'(?![\\p{L}\\p{N}])','giu'),()=>replacement);
- }
- return out;
+ if(!window.SpeechText)throw Error('Модуль обработки текста не загружен. Обнови страницу.');
+ // Apply exact user rules first, then expand remaining references.
+ const out=window.SpeechText.applyDictionary(text,opts.dictionary);
+ return opts.bible?window.SpeechText.expand(out):out;
 }
 function studioParts(text,opts){
  if(opts.provider!=='silero')return split(text);
  if(opts.style==='ssml'){if(text.length>2500)throw Error('SSML: максимум 2500 символов за блок.');return [text];}
  const paragraphs=text.split(/\n\s*\n/).filter(p=>p.trim());
- return paragraphs.flatMap(p=>split(p).map((part,i,a)=>({text:prepareSpeech(part,opts),pause: i===a.length-1 && opts.style==='speech'?opts.pause_ms:0})));
+ return paragraphs.flatMap(p=>split(prepareSpeech(p,opts)).map((part,i,a)=>({text:part,pause: i===a.length-1 && opts.style==='speech'?opts.pause_ms:0})));
 }
 function partText(part){return typeof part==='string'?part:part.text;}
 
@@ -222,6 +213,16 @@ function preview(force){
  stop();err('');const opts={...snapshot(),force};try{chunks=studioParts(text,opts);}catch(ex){err(ex.message);return;}
  if(!chunks.length)return;active=true;panel.hidden=false;nextChunk(token,opts);
 }
+e('dictionary-export').addEventListener('click',()=>{
+ try{window.SpeechText.dictionary(e('dictionary').value);const url=URL.createObjectURL(new Blob([e('dictionary').value],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='speech-dictionary.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(ex){err(ex.message);}
+});
+e('dictionary-import').addEventListener('change',async event=>{
+ const file=event.target.files?.[0];if(!file)return;
+ try{if(file.size>200000)throw Error('Словарь слишком большой.');const incoming=window.SpeechText.dictionary((await file.text()).replace(/^\uFEFF/,''));const existing=window.SpeechText.dictionary(e('dictionary').value);for(const [key,val] of incoming)existing.set(key,val);if(existing.size>1000)throw Error('Не более 1000 правил.');if(active||downloading)stop();e('dictionary').value=[...existing.values()].map(([k,v])=>k+'='+v).join('\n');savePreferences();e('dictionary-message').textContent='Импортировано правил: '+incoming.size+'. Совпадающие правила обновлены.';err('');}catch(ex){err(ex.message);}finally{event.target.value='';}
+});
+e('preview-prepared').addEventListener('click',()=>{
+ try{const opts=snapshot();const raw=currentParagraph()||t.value.trim();e('prepared-text').textContent=prepareSpeech(raw,opts)||'Вставь текст.';e('prepared-panel').hidden=false;}catch(ex){err(ex.message);}
+});
 e('preview-paragraph').addEventListener('click',()=>preview(false));
 e('regenerate-paragraph').addEventListener('click',()=>preview(true));
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));

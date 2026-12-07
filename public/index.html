@@ -6,7 +6,7 @@
 <meta name="description" content="Слушай текст и файлы TXT/MD голосами Edge TTS">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-192.png"><link rel="stylesheet" href="./styles.css">
-<title>Speech — слушай текст</title><script defer src="./theme.js"></script><script defer src="./audio-cache.js"></script><script defer src="./app.js"></script>
+<title>Speech — слушай текст</title><script defer src="./theme.js"></script><script defer src="./audio-cache.js"></script><script defer src="./text-engine.js"></script><script defer src="./app.js"></script>
 </head>
 <body>
 <div class="shell">
@@ -38,6 +38,8 @@
 Исаак=Иса+ак
 Иаков=И+аков
 Иеремия=Иерем+ия</textarea></div>
+<div class="dictionary-actions"><label class="upload" for="dictionary-import">Импорт словаря</label><input id="dictionary-import" type="file" accept=".txt,text/plain" hidden><button id="dictionary-export" type="button" class="download">Экспорт словаря</button></div><p id="dictionary-message" class="privacy" role="status"></p>
+<button id="preview-prepared" class="download prepared-button" type="button">Показать текст для озвучки</button><div id="prepared-panel" hidden><pre id="prepared-text"></pre></div>
 <p class="privacy">Ударение: + перед ударной гласной. В SSML доступны speak, p, s, break, prosody. Вопросы и восклицания обозначай знаками ? и !.</p>
 <div class="studio-actions"><button id="preview-paragraph" class="download" type="button">Прослушать абзац</button><button id="regenerate-paragraph" class="download" type="button">Пересоздать абзац</button>
 <button id="reset-studio" class="download" type="button">Восстановить рекомендуемые настройки</button></div><p class="privacy">Поставь курсор в нужный абзац или выдели текст. Остальные готовые фрагменты сохраняются в кэше.</p>
@@ -46,6 +48,6 @@
 </section>
 <p id="privacy-note" class="privacy">При нажатии «Слушать» или «Скачать MP3» текст отправляется через сервер в Microsoft для озвучивания. Требуется интернет.</p><p class="error" id="error" role="alert" hidden></p>
 </main>
-<footer>Speech 0.2.1 beta · Слушай с комфортом</footer>
+<footer>Speech 0.2.2 beta · Слушай с комфортом</footer>
 </div>
 </body></html>

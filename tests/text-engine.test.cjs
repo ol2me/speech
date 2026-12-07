@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const t=require('../public/text-engine.js');
+assert.equal(t.bookCount,66);
+assert.equal(t.expand('Ис. 33:5, 6'), 'Исаия, глава 33, стихи 5, 6');
+assert.equal(t.expand('1 Кор. 15:58'), 'Первое письмо Коринфянам, глава 15, стих 58');
+assert.equal(t.expand('Пс. 18:25–29'), 'Псалмы, глава 18, стихи 25 — 29');
+assert.equal(t.expand('2 Тим. 3:16, 17'), 'Второе письмо Тимофею, глава 3, стихи 16, 17');
+assert.equal(t.expand('1 Цар. 2:3'), '1 Цар. 2:3');
+assert.equal(t.applyDictionary('Иегова, Иегова','Иегова=Иег+ова'),'Иег+ова, Иег+ова');
+assert.equal(t.applyDictionary('a+b a','a+b=X'),'X a');
+assert.throws(()=>t.dictionary('bad rule'));
+console.log('Text engine tests passed');

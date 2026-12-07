@@ -1,5 +1,5 @@
-const CACHE='speech-shell-v13';
-const SHELL=['./','./index.html','./styles.css','./app.js','./theme.js','./audio-cache.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+const CACHE='speech-shell-v14';
+const SHELL=['./','./index.html','./styles.css','./app.js','./text-engine.js','./theme.js','./audio-cache.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',event=>{

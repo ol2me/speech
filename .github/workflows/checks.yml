@@ -20,4 +20,5 @@ jobs:
       - run: node --check public/theme.js
       - run: node --check public/audio-cache.js
       - run: node --check public/app.js
+      - run: node --test tests/text-engine.test.cjs
       - run: node --check public/service-worker.js

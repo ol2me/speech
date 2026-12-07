@@ -24,3 +24,5 @@
 .studio-actions #reset-studio{grid-column:1/-1;background:transparent;border:1px solid var(--border);color:var(--primary);font-weight:650}
 .studio-actions .download:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
 @media(max-width:520px){.studio-actions{grid-template-columns:1fr;gap:10px}}
+
+.dictionary-actions{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;align-items:center}.dictionary-actions .download,.dictionary-actions .upload{min-height:44px;min-width:0;width:auto}.prepared-button{min-height:44px;width:100%}#prepared-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:var(--subtle);padding:14px;border-radius:12px;font:inherit;font-size:14px}
