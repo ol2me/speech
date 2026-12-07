@@ -107,3 +107,28 @@ def test_audio_cache_script_is_served():
     assert response.status_code == 200
     assert "application/javascript" in response.headers["content-type"]
     assert "SpeechAudioCache" in response.text
+
+
+def test_local_save_disabled(monkeypatch):
+    monkeypatch.setattr("app.LOCAL_PIPER_ENABLED", False)
+    assert client.post("/api/save-local?filename=20261207-Test%20file.mp3", content=b"ID3").status_code == 404
+
+
+def test_save_local_filename_and_collision(monkeypatch, tmp_path):
+    from app import save_local_mp3
+    monkeypatch.setattr("app.LOCAL_SAVE_DIR", tmp_path)
+    name = "20261207-Привет мир.mp3"
+    first = save_local_mp3(name, b"ID3first")
+    second = save_local_mp3(name, b"ID3second")
+    assert first.name == name
+    assert second.name == "20261207-Привет мир (1).mp3"
+    assert first.read_bytes() == b"ID3first"
+    assert second.read_bytes() == b"ID3second"
+
+
+def test_local_save_rejects_traversal(monkeypatch, tmp_path):
+    import pytest
+    from app import save_local_mp3
+    monkeypatch.setattr("app.LOCAL_SAVE_DIR", tmp_path)
+    with pytest.raises(ValueError):
+        save_local_mp3("../outside.mp3", b"ID3")

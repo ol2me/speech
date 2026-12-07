@@ -3,7 +3,7 @@
 const e=id=>document.getElementById(id);
 const t=e('text-input'),f=e('file-input'),fileName=e('file-name'),count=e('text-count'),voice=e('voice'),rate=e('rate'),rateLabel=e('rate-label'),play=e('play-button'),download=e('download-button'),playLabel=e('play-label'),icon=e('play-icon'),panel=e('playback'),bar=e('progress-bar'),fill=e('progress-fill'),status=e('status'),stopButton=e('stop-button'),error=e('error'),connection=e('connection');
 const audio=new Audio(),cache=window.SpeechAudioCache || null;
-let chunks=[],next=0,active=false,paused=false,running=false,token=0,controllers=new Set(),url=null,downloading=false;
+let chunks=[],next=0,active=false,paused=false,running=false,token=0,controllers=new Set(),url=null,downloading=false,localSave=false;
 const icons={play:'<path d="M8 5.5v13l10-6.5z"/>',pause:'<path d="M7 5h4v14H7zm6 0h4v14h-4z"/>',wait:'<path d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-7-7z"/>'};
 function mode(v){playLabel.textContent={play:'Слушать',pause:'Пауза',resume:'Продолжить',wait:'Подготовка…'}[v];icon.innerHTML=icons[v==='pause'?'pause':v==='wait'?'wait':'play'];play.disabled=v==='wait';}
 function err(message){error.textContent=message;error.hidden=!message;}
@@ -69,6 +69,13 @@ async function nextChunk(id,opts){
   if(active&&id===token){stop();status.textContent='Готово';}
  }catch(ex){if(id===token&&ex.name!=='AbortError'){const message=ex instanceof Error?ex.message:'Не удалось озвучить текст.';stop();err(message+' Проверь интернет и повтори попытку.');}}finally{running=false;}
 }
+function exportFilename(text, date=new Date()){
+ const pad=n=>String(n).padStart(2,'0');
+ const prefix=String(date.getFullYear())+pad(date.getMonth()+1)+pad(date.getDate());
+ const words=(text.match(/[\p{L}\p{N}]+(?:[-’'][\p{L}\p{N}]+)*/gu)||[]).slice(0,2);
+ const name=words.join(' ').replace(/[^\p{L}\p{N}_ -]/gu,'').slice(0,90).trim()||'speech';
+ return prefix+'-'+name+'.mp3';
+}
 async function saveMp3(){
  const raw=t.value.trim();if(!raw)return;if(raw.length>200000){err('Максимальный размер текста — 200 000 символов.');return;}
  stop();err('');const prepared=fileName.dataset.uploaded?.toLowerCase().endsWith('.md')?markdown(raw):raw;
@@ -101,12 +108,24 @@ async function saveMp3(){
   // MP3 chunks are concatenated in original text order. Cached chunks
   // survive failures and are reused on the next click.
   const combined=new Blob(output,{type:'audio/mpeg'});
-  const link=URL.createObjectURL(combined);
-  const a=document.createElement('a');a.href=link;
-  const stem=(fileName.dataset.uploaded||'speech').replace(/\.(txt|md)$/i,'').replace(/[^a-zA-Z0-9а-яА-ЯёЁ_-]/g,'_').slice(0,70)||'speech';
-  a.download=stem+'.mp3';document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(link),60000);
-  status.textContent='MP3 готов — файл сохранён';if(cache)cache.trim().catch(()=>{});
+  const filename=exportFilename(prepared);
+  if(localSave){
+   status.textContent='Сохраняем MP3…';
+   const controller=managedController();
+   try{
+    const response=await fetch('./api/save-local?filename='+encodeURIComponent(filename),{method:'POST',headers:{'Content-Type':'audio/mpeg','X-Speech-Local-Save':'1'},body:combined,signal:controller.signal});
+    if(!response.ok)throw Error('Не удалось сохранить MP3 на компьютер (HTTP '+response.status+').');
+    const saved=await response.json();
+    if(id!==token)return;
+    status.textContent='Файл сохранён: '+saved.filename+' • Полный путь: '+saved.path;
+   }finally{release(controller);}
+  }else{
+   const link=URL.createObjectURL(combined);
+   const a=document.createElement('a');a.href=link;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(link),60000);
+   status.textContent='MP3 передан браузеру: '+filename+'. Проверь папку загрузок или выбранное место сохранения.';
+  }
+  if(cache)cache.trim().catch(()=>{});
  }catch(ex){
   if(id===token&&ex.name!=='AbortError'){
    const message=ex instanceof Error?ex.message:'Ошибка создания MP3.';
@@ -137,6 +156,7 @@ window.addEventListener('online',()=>connection.textContent='Онлайн-озв
 window.addEventListener('offline',()=>connection.textContent='Нет интернета');
 if(!navigator.onLine)connection.textContent='Нет интернета';
 fetch('./api/engines',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(config=>{
+ localSave=config?.local_save===true && ['127.0.0.1','localhost','[::1]'].includes(location.hostname);
  if(config?.piper){
   const opt=document.createElement('option');opt.value='piper:ru';opt.textContent='Piper · русский (офлайн)';voice.appendChild(opt);
  }

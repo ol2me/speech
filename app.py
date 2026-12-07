@@ -4,10 +4,11 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import re
 from pathlib import Path
 
 import edge_tts
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request as HttpRequest
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
@@ -46,10 +47,64 @@ async def fetch_audio(request: Request) -> bytes:
     return result
 
 
+LOCAL_SAVE_DIR = Path.home() / "Downloads" / "Speech"
+MAX_EXPORT_BYTES = 160 * 1024 * 1024
+
+
+def save_local_mp3(filename: str, data: bytes) -> Path:
+    if not re.fullmatch(r"\d{8}-[\w -]{1,100}\.mp3", filename, re.UNICODE):
+        raise ValueError("Invalid audio filename")
+    LOCAL_SAVE_DIR.mkdir(parents=True, exist_ok=True)
+    stem = filename[:-4]
+    for number in range(10000):
+        name = filename if number == 0 else f"{stem} ({number}).mp3"
+        destination = LOCAL_SAVE_DIR / name
+        try:
+            with destination.open("xb") as output:
+                try:
+                    output.write(data)
+                except BaseException:
+                    output.close()
+                    destination.unlink(missing_ok=True)
+                    raise
+            return destination.resolve()
+        except FileExistsError:
+            continue
+    raise OSError("Too many files with this name")
+
+
+@app.post("/api/save-local")
+async def save_local(request: HttpRequest):
+    # Only the explicitly enabled local Windows instance may write files.
+    # A custom header blocks cross-origin HTML form submissions.
+    if not LOCAL_PIPER_ENABLED or request.client is None or request.client.host not in {"127.0.0.1", "::1"}:
+        raise HTTPException(404, "Local saving unavailable")
+    if request.headers.get("x-speech-local-save") != "1":
+        raise HTTPException(403, "Local save header required")
+    origin = request.headers.get("origin")
+    if origin and origin != str(request.base_url).rstrip("/"):
+        raise HTTPException(403, "Invalid origin")
+    filename = request.query_params.get("filename", "")
+    if not re.fullmatch(r"\d{8}-[\w -]{1,100}\.mp3", filename, re.UNICODE):
+        raise HTTPException(422, "Invalid audio filename")
+    data = bytearray()
+    async for chunk in request.stream():
+        if len(data) + len(chunk) > MAX_EXPORT_BYTES:
+            raise HTTPException(413, "MP3 exceeds local save limit")
+        data.extend(chunk)
+    if not data:
+        raise HTTPException(422, "Empty audio")
+    try:
+        path = await asyncio.to_thread(save_local_mp3, filename, bytes(data))
+    except OSError as exc:
+        raise HTTPException(500, "Не удалось сохранить MP3 в локальную папку.") from exc
+    return {"filename": path.name, "path": str(path)}
+
+
 @app.get("/api/engines")
 async def engines():
     """Advertise Piper only when the local runtime and model are configured."""
-    return {"edge": True, "piper": LOCAL_PIPER_ENABLED and PIPER_MODEL.is_file()}
+    return {"edge": True, "piper": LOCAL_PIPER_ENABLED and PIPER_MODEL.is_file(), "local_save": LOCAL_PIPER_ENABLED}
 
 
 @app.post("/api/piper")

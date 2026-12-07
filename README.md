@@ -84,3 +84,7 @@ node --check public/app.js
 ## Fix: local MP3 caching script
 
 The FastAPI static-file allowlist includes `audio-cache.js`. If a browser cannot load the optional cache, speech synthesis and MP3 export still work without caching. Refresh the local application after updating the repository.
+
+## MP3 file names and locations
+
+Exports use the device's local date (YYYYMMDD) and the first two words of the prepared text, e.g. `20261207-Привет мир.mp3`. The local Windows server writes directly to `~/Downloads/Speech` and displays the actual full path; existing files are preserved with numeric suffixes. On Render the browser manages downloads, so the app displays the suggested filename and does not claim to know the actual filesystem path.
