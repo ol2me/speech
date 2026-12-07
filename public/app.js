@@ -182,7 +182,7 @@ window.addEventListener('offline',updateEngineLabels);
 updateEngineLabels();
 fetch('./api/engines',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(config=>{
  localSave=config?.local_save===true && ['127.0.0.1','localhost','[::1]'].includes(location.hostname);
- if(localSave){e('library-panel').hidden=false;refreshLibrary();e('models-panel').hidden=false;refreshModels();}
+ if(localSave){e('library-panel').hidden=false;refreshLibrary();e('models-panel').hidden=false;refreshModels();e('updates-panel').hidden=false;refreshUpdates(false);}
  if(config?.piper){
   const opt=document.createElement('option');opt.value='piper:ru';opt.textContent='Piper · русский (офлайн)';voice.appendChild(opt);
  }
@@ -284,6 +284,22 @@ async function refreshModels(){
  }catch(ex){e('model-message').textContent=ex.message;}
 }
 e('models-refresh').addEventListener('click',refreshModels);
+async function refreshUpdates(check){
+ const button=e('updates-check'),message=e('updates-message');
+ button.disabled=true;message.textContent=check?'Проверяем GitHub…':'';
+ try{
+  const response=await fetch('./api/updates'+(check?'/check':''),{method:check?'POST':'GET',headers:{'X-Speech-Local-Save':'1'},cache:'no-store'});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const data=await response.json();
+  e('updates-version').textContent='Speech '+data.version+(data.commit?' · '+data.commit.slice(0,8):'');
+  const messages={archive:'Установка из архива. Для обновления нужен новый архив или Git-клон.',unsupported:'Проверка доступна для основной ветки оригинального репозитория.',modified:'Есть локальные изменения. Сохрани их перед обновлением.',ready:'Можно проверить наличие новой версии.',current:'Установлена актуальная версия.',different:'Версия в GitHub отличается от локальной. Для безопасного обновления останови сервер и используй команду ниже.',unavailable:'Не удалось проверить Git. Проверь интернет, наличие Git и доступ к приватному репозиторию.'};
+  message.textContent=messages[data.state]||'Неизвестный статус';
+  e('updates-command').hidden=data.state!=='different';
+ }catch(ex){message.textContent='Не удалось проверить обновление: '+ex.message;}
+ finally{button.disabled=false;}
+}
+e('updates-check').addEventListener('click',()=>refreshUpdates(true));
+e('updates-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText('git pull --ff-only origin main');e('updates-copy').textContent='Скопировано';}catch{e('updates-message').textContent='Скопируй команду вручную.';}});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
 counter();
 })();

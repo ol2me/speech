@@ -11,6 +11,7 @@ from typing import Literal
 import edge_tts
 import local_library
 import local_models
+import local_updates
 from fastapi import FastAPI, HTTPException, Request as HttpRequest
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
@@ -178,6 +179,18 @@ async def model_install(engine: str, request: HttpRequest):
     if not local_models.start(engine, SILERO_DIR):
         raise HTTPException(409, "Установка уже выполняется.")
     return {"status": "started"}
+
+
+@app.get("/api/updates")
+async def update_status(request: HttpRequest):
+    require_local(request)
+    return await asyncio.to_thread(local_updates.status)
+
+
+@app.post("/api/updates/check")
+async def update_check(request: HttpRequest):
+    require_local(request)
+    return await asyncio.to_thread(local_updates.status, True)
 
 
 @app.get("/api/engines")

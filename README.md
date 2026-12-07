@@ -110,3 +110,6 @@ Local mode has a My recordings panel showing up to 100 recent MP3 files in the a
 
 ## 0.2.4 beta — local model manager
 Local panel reports model files, sizes, missing Python modules and available disk space. Explicit installation uses fixed official model URLs and package names, a single job at a time, temporary downloads, progress when Content-Length is known, and timeouts. Existing nonempty files are not overwritten. Silero archive structure is checked on new downloads, not a cryptographic signature. Restart local server after installing. No model installation on Render. Runtime compatibility requires actual synthesis testing.
+
+## 0.2.5 beta — update checks
+Local About and updates panel shows the version and Git commit. Explicit check uses git ls-remote with existing authentication and no interactive login. It never downloads or executes new code. A different remote revision is not necessarily newer; use git pull --ff-only origin main after stopping the server. Dirty tracked files and unexpected remotes/branches block checks. ZIP installs need a new archive. Friends need their own authorized access to the private repository or a separately shared archive. No tokens in browser storage.
